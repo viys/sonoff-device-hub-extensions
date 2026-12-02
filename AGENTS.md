@@ -15,9 +15,9 @@ This repository contains maintained SONOFF extension content and the curated rem
 
 ## Development workflow
 
-- Read the current [PLAN.md](https://github.com/viys/sonoff-device-hub/blob/1bfefe94888331e32fc718a58c37a2575f05148a/PLAN.md) before changing architecture. Respect explicit user decisions; treat proposed paths, APIs, versions and schedules as RFCs.
-- Current phase: B-local and B-market.1 owner accepted; B-market.2 not authorized, C1 not started. Read [PLAN](PLAN.md), [application scope](https://github.com/viys/sonoff-device-hub/blob/1bfefe94888331e32fc718a58c37a2575f05148a/docs/architecture/mvp-scope.md) and [extension-side PoC](docs/poc/implementation-plan.md). Remain documentation-only until explicit C1 authorization after B-market acceptance or explicit distribution-risk acceptance.
-- MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first: ZBL Weekly Schedule), plus necessary device metadata/catalog and validation. Z2M converters, cards, packs, presets, tools, firmware, general SDK, custom sources and public community intake are outside the product target; other listed types remain planning-only; no scaffolding or implementation. Core remains modular and data-driven; canonical schema in application repository.
+- Read the current [PLAN.md](https://github.com/viys/sonoff-device-hub/blob/ecd4596d717afefae93e86a9d9c4880dd15f3a1c/PLAN.md) before changing architecture. Respect explicit user decisions; treat proposed paths, APIs, versions and schedules as RFCs.
+- Current phase: B-local and B-market.1/.2 owner accepted; C1 not started. Await explicit C1 authorization. Read [fixture contract](docs/poc/c1-fixture-contract.md) and [application C1 contract](https://github.com/viys/sonoff-device-hub/blob/ecd4596d717afefae93e86a9d9c4880dd15f3a1c/docs/poc/c1-development-contract.md).
+- MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first: ZBL Weekly Schedule), plus necessary device metadata/catalog and validation. Z2M converters, cards, packs, presets, tools and firmware remain long-term planning-only; general SDK, custom sources and public community intake are outside the product target; no scaffolding or implementation. Core remains modular and data-driven; canonical schema in application repository.
 - C1 blueprint metadata only; C2 blueprint implementation, C3 Quirk, C4 ZBL panel each separately authorized after prior evidence. No releases, tags, migration or real device writes without relevant authorization. Stop at each phase report.
 - Research official documentation and actual upstream code. Record repository, commit SHA, file path, evidence, license and limitations in research notes. Separate verified facts, proposals and open questions.
 - Keep changes focused. Do not silently change architecture, dependencies, licenses, public APIs or supported versions. Ask for a decision when a consequential tradeoff is unresolved.
@@ -54,3 +54,7 @@ Changes include appropriate validation, source and license records, and clear co
 ## SONOFF product boundary (ADR-011)
 
 SONOFF-only product. Curated extensions target supported SONOFF devices; other brands may participate as linked automation sources but are not independent supported products. Keep core modular and data-driven. Public extension intake, cross-brand marketplace, custom sources and general SDK are outside the product target; any change needs explicit owner decision.
+
+## C1 handoff
+
+B-market.2 accepted per [application report](https://github.com/viys/sonoff-device-hub/blob/ecd4596d717afefae93e86a9d9c4880dd15f3a1c/docs/poc/b-market.2-report.md); original evidence not independently rechecked. No implementation authorized by this update. Use [C1 fixture contract](https://github.com/viys/sonoff-device-hub-extensions/blob/master/docs/poc/c1-fixture-contract.md) and the pinned application [C1 contract](https://github.com/viys/sonoff-device-hub/blob/ecd4596d717afefae93e86a9d9c4880dd15f3a1c/docs/poc/c1-development-contract.md). Diagnostic logging/export belongs to the application; no sensitive fixture data, no production catalog or release.
