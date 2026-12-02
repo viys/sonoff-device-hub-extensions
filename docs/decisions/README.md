@@ -12,4 +12,4 @@
 | ADR-008 | Synthetic fixture first, no production publication without approval | Proposed |
 | ADR-009 | Executable extension activation gated by policy and testing | Deferred |
 
-Schema is owned by application repository. See [authoring](../architecture/extension-authoring.md) and [publication](../architecture/catalog-publication.md). All proposed decisions await review; no code or release created.
+Schema is owned by application repository. See [authoring](../architecture/extension-authoring.md) and [publication](../architecture/catalog-publication.md). Document review completed; proposals remain unvalidated and require phase approval. B-local does not authorize extension work; B-market is separate. no code or release created.
