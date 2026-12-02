@@ -1,6 +1,10 @@
 # Catalog and release engineering
 
-2026-12-02 | Proposed companion to [application release research](https://github.com/viys/sonoff-device-hub/blob/master/docs/research/release-engineering.md) and [ADR-007](https://github.com/viys/sonoff-device-hub/blob/master/docs/decisions/architecture-decisions.md).
+2026-12-02 | Proposed companion to [application release research](https://github.com/viys/sonoff-device-hub/blob/3e26ae8c7f16fcb12812447ea51350bec497f029/docs/research/release-engineering.md) and [ADR-007](https://github.com/viys/sonoff-device-hub/blob/3e26ae8c7f16fcb12812447ea51350bec497f029/docs/decisions/architecture-decisions.md).
+
+## MVP boundary
+
+MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first: ZBL Weekly Schedule), plus necessary device metadata/catalog and validation. Z2M converters, cards, packs, presets, tools, firmware, general SDK, custom sources and public community intake remain planning-only; no scaffolding or implementation. Core remains vendor-neutral; canonical schema in application repository.
 
 ## Independent publication
 
@@ -29,4 +33,4 @@ Default proposed URL is raw.githubusercontent.com/viys/sonoff-device-hub-extensi
 
 ## Gate
 
-Do not create production catalog, tags, releases or GitHub Actions in this documentation phase or application P0-B. C1 uses local fixture generation first; release engineering remains a later authorized test. Test-only fixture publishing requires owner approval. No changes to app version needed for supported metadata/type updates. Exact signing mechanism, tag format, publication permissions, source field layout and retention policy require approval/validation.
+Do not create production catalog, tags, releases or GitHub Actions in this documentation phase or B-market. C1 uses fixtures only; actual extension publication separately authorized. C1 uses local fixture generation first; release engineering remains a later authorized test. Test-only fixture publishing requires owner approval. No changes to app version needed for supported metadata/type updates. Exact signing mechanism, tag format, publication permissions, source field layout and retention policy require approval/validation.

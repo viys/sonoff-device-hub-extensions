@@ -1,6 +1,6 @@
 # Extensions-side PoC plan
 
-2026-12-02 | Proposed; no code or tests executed. Follow [application PoC](https://github.com/viys/sonoff-device-hub/blob/master/docs/poc/implementation-plan.md). P0-B requires no changes to extension content. Wait for B-local PASS and explicit owner approval before C1; B-market is a separate distribution gate. No extension-side implementation in B.
+2026-12-02 | Confirmed MVP scope; no code or tests executed in this repository. Follow [application PoC](https://github.com/viys/sonoff-device-hub/blob/3e26ae8c7f16fcb12812447ea51350bec497f029/docs/poc/implementation-plan.md). B-local and B-market.1 accepted; BM04 blocked, BM05–08 not run. Wait for B-market acceptance or explicit distribution-risk acceptance and separate C1 authorization.
 
 | Work ID | Companion app task | Deliverable / acceptance |
 |---|---|---|
@@ -11,6 +11,13 @@
 | E05 | C06–C10 | Only after C1 PASS and separate C2 authorization/policy and adapter gate: inert automation blueprint with stable identity, compatible update and deliberately invalid test variant; verify install, backup, rollback, reference protection |
 | E06 | future release test | Later separately authorized release test: simulate concurrent publication, failed build and unavailable artifact; no catalog pointer to missing asset |
 
-Use local fixture/mocked transport first. Remote fixture publication only after explicit approval, separate test channel/path, no production catalog. No real SONOFF hardware/firmware data, existing blueprint migration, executable quirk/converter/panel or community intake. Do not run automation automatically. Preserve fixture provenance and actual pass/fail evidence; record versions, checks and unrun tests. Any invalid publication, unexpected device write or user-file loss blocks progression.
+Use local fixture/mocked transport first. Remote fixture publication only after explicit approval, separate test channel/path, no production catalog. During C1 no real hardware mutations, existing blueprint migration, executable quirk/converter/panel or community intake. Authorized read-only inventory may follow synthetic tests. Do not run automation automatically. Preserve fixture provenance and actual pass/fail evidence; record versions, checks and unrun tests. Any invalid publication, unexpected device write or user-file loss blocks progression.
+
+## Later MVP gates (not authorized)
+
+- E07 / C2 real blueprint: migrate one authorized verified remote-temperature automation blueprint after synthetic pass; record origin/license and preserve old links; real import/update/reference tests.
+- E08 / C3 Quirk: select one authorized driver; pin source, compatible signature and firmware; verify existing paired device after restart, conflicts, update/remove/recovery. No arbitrary script execution or silent YAML edits.
+- E09 / C4 ZBL panel: inspect existing editor and protocol/rights; verify group/day limits and whether reads activate groups. Narrow panel contract, explicit device-bound consent for mutations, read-back and partial failure tests on approved test device. Independent artifact update subject to policy/trust gate. No general SDK.
+- E10 / MVP: verify all three real features and independent updates with application; security, regression, publication evidence. Other types remain planning-only. Stop at each phase; no release or production operation without approval.
 
 No tags, workflows, manifests or runtime directories created in this phase.

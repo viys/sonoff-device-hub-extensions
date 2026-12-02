@@ -1,6 +1,12 @@
 # Extension authoring and repository structure
 
-2026-12-02 | Proposed. Canonical contract: [registry protocol RFC](https://github.com/viys/sonoff-device-hub/blob/master/docs/architecture/registry-protocol.md). Do not duplicate the schema here.
+2026-12-02 | Proposed. Canonical contract: [registry protocol RFC](https://github.com/viys/sonoff-device-hub/blob/3e26ae8c7f16fcb12812447ea51350bec497f029/docs/architecture/registry-protocol.md). Do not duplicate the schema here.
+
+## MVP boundary
+
+MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first: ZBL Weekly Schedule), plus necessary device metadata/catalog and validation. Z2M converters, cards, packs, presets, tools, firmware, general SDK, custom sources and public community intake remain planning-only; no scaffolding or implementation. Core remains vendor-neutral; canonical schema in application repository.
+
+Only create directories as corresponding phases are authorized. Long-term layout below is not a checklist.
 
 ## Source organization
 
@@ -44,7 +50,7 @@ This is a future layout, not a requirement to create empty directories. PLAN's d
 
 Source file names and JSON layout remain RFC; the generator must normalize to the canonical application schema. Extensions cannot supply arbitrary install commands/paths. Do not use wildcard model matching without explicit approved rule. Device firmware and HA/library versions have separate schemes. Unknown values are not evidence of compatibility. A device pack is dependencies only, not executable artifact.
 
-After C1 authorization, initial schema/metadata fixtures cover one source, stable channel, empty dependencies and blueprint only. C2 is separately authorized. Initial blueprint fixture is a single automation-domain YAML with inert test behavior, generated from original test content; no real firmware, real device data or copied existing blueprint code. Other types remain documented, not supported for activation. Device panels eventually build independently against a versioned SDK, never core private DOM. Shared code bundled at build time.
+After C1 authorization, initial schema/metadata fixtures cover one source, stable channel, empty dependencies and blueprint only. C2 is separately authorized. Initial blueprint fixture is a single automation-domain YAML with inert test behavior, generated from original test content; no real firmware, real device data or copied existing blueprint code. C3 extends only Quirk metadata and artifacts after authorization; C4 extends only panel metadata and artifacts after authorization. Other types remain planning-only. ZBL panel uses a narrow versioned interface, not a general SDK or core private DOM. Review actual source, license, protocol, device signature/firmware and group activation semantics first. Reading that activates a group is a mutation requiring consent. Save requires read-back verification; no silent retries or false success. Downloaded executable activation is policy/trust gated. Shared code bundled at build time.
 
 ## Validation
 

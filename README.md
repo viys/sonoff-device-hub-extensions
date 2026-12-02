@@ -2,11 +2,13 @@
 
 SONOFF device extensions and the community extension registry for SONOFF Device Hub.
 
-> **Project status:** Architecture review complete; no implementation during application P0-B. No installable extension catalog has been published yet.
+> **Project status:** B-local and B-market.1 owner accepted on application side. Extensions implementation not started; no installable catalog published.
 
 This repository is the planned home for maintained SONOFF device extensions and the remote catalog consumed by [SONOFF Device Hub](https://github.com/viys/sonoff-device-hub). The application is distributed separately.
 
-## Planned content
+## MVP 1.0 and future planning
+
+MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first: ZBL Weekly Schedule), plus necessary device metadata/catalog and validation. Z2M converters, cards, packs, presets, tools, firmware, general SDK, custom sources and public community intake remain planning-only; no scaffolding or implementation. Core remains vendor-neutral; canonical schema in application repository.
 
 - ZHA quirks and Zigbee2MQTT external converters
 - Home Assistant blueprints
@@ -39,7 +41,7 @@ Community authors will retain their own repositories and release artifacts. The 
 
 ## Development
 
-Read the [project plan](https://github.com/viys/sonoff-device-hub/blob/master/PLAN.md) and [AGENTS.md](AGENTS.md) before contributing. See [architecture](docs/architecture/README.md) and [extension-side PoC](docs/poc/implementation-plan.md). This repository remains documentation-only until B-local passes and the owner approves C1. Existing blueprints will be selectively migrated after compatibility and licensing checks, not used as a runtime dependency.
+Read the [project plan](https://github.com/viys/sonoff-device-hub/blob/3e26ae8c7f16fcb12812447ea51350bec497f029/PLAN.md) and [AGENTS.md](AGENTS.md) before contributing. See [architecture](docs/architecture/README.md) and [extension-side PoC](docs/poc/implementation-plan.md). This repository remains documentation-only until the owner approves C1 after B-market acceptance or explicit distribution-risk acceptance. See [PLAN](PLAN.md). Existing blueprints will be selectively migrated after compatibility and licensing checks, not used as a runtime dependency.
 
 ## License and affiliation
 
