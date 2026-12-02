@@ -1,0 +1,50 @@
+# AGENTS.md — SONOFF Device Hub Extensions
+
+## Scope
+
+This repository contains maintained SONOFF extension content and the remote registry for both maintained and community extensions. It does not contain the Home Assistant application or generic installer implementation.
+
+## Architectural constraints
+
+- Maintain two project repositories: [application](https://github.com/viys/sonoff-device-hub) and [extensions](https://github.com/viys/sonoff-device-hub-extensions). Do not split the registry or create additional project repositories without approval.
+- SONOFF is the product focus, not a restriction on core code. Device matching, brands and supported capabilities are data-driven.
+- Application releases, extension releases and remote catalog refreshes are independent. The canonical catalog lives in the extensions repository; never require an application upgrade merely to discover a new compatible extension.
+- Community authors retain their own repositories and release artifacts; catalog entries contain metadata, not copied community source.
+- Migrate selected existing blueprints only after checking permissions, provenance and compatibility. Do not depend on the old home-assistant-blueprints repository at runtime.
+- Never imply official SONOFF endorsement or Marketplace approval before confirmation.
+
+## Development workflow
+
+- Read the current [PLAN.md](https://github.com/viys/sonoff-device-hub/blob/master/PLAN.md) before changing architecture. Respect explicit user decisions; treat proposed paths, APIs, versions and schedules as RFCs.
+- Current phase: P0-A technical research. Do not implement full production features or create speculative scaffolding without a requested task.
+- Research official documentation and actual upstream code. Record repository, commit SHA, file path, evidence, license and limitations in research notes. Separate verified facts, proposals and open questions.
+- Keep changes focused. Do not silently change architecture, dependencies, licenses, public APIs or supported versions. Ask for a decision when a consequential tradeoff is unresolved.
+- Do not copy upstream code without license and attribution review. Never commit credentials, tokens, private device data or local reference clones.
+- Run relevant tests and checks when available; report exact commands and results, including checks not run. Do not claim untested compatibility.
+- Do not publish releases, submit upstream PRs, or make destructive changes without explicit authorization.
+
+## Security
+
+- Enforce authorization on the backend, not only in the UI. Require administrator confirmation for installation, removal and risky device writes.
+- Use typed installers, validated manifests, trusted catalog metadata and pinned artifacts with SHA-256. No arbitrary shell commands from manifests.
+- Guard downloads and archives against SSRF, unsafe redirects, path traversal, symlinks, excessive sizes and timeouts.
+- Preserve user-owned files and automation references; plan conflicts, backups, rollback and restart verification.
+- Python and JavaScript extensions are not sandboxed by a manifest. Do not enable unattended executable-code updates by default.
+- CI must use least privilege and must not execute unreviewed community code with write credentials.
+
+## Extension-specific instructions
+
+- Keep catalog metadata in `registry/`, device descriptions in `devices/`, and maintained source code in `extensions/` when those directories are introduced.
+- Prefer one implementation per reusable extension; associate multiple devices through metadata instead of copying code.
+- Use the application repository's versioned canonical schema. Do not invent a divergent schema here.
+- Give each extension a stable ID, independent version, provenance, license, compatibility and artifact metadata. Do not guess supported models or firmware ranges.
+- Publish validated version-pinned artifacts before referencing them in the generated index. Do not use an ambiguous repository-wide latest release as an extension version.
+- Separate maintained entries, community entries and revocations. Review publisher identity and source ownership; never equate directory inclusion with code safety.
+- Keep index generation deterministic. Validate references, uniqueness, hashes, dependencies and compatibility; protect the last valid index.
+- Do not import third-party source merely for catalog inclusion. Preserve original ownership and licenses.
+- For migrated SONOFF content, document source revision and migration rationale. Device protocol changes require device-specific tests; do not assume identical behavior across models or firmware.
+- Do not publish an empty or mock catalog as production-ready. Do not add real firmware artifacts until distribution rights and OTA safety are confirmed.
+
+## Definition of done
+
+Changes include appropriate validation, source and license records, and clear compatibility limits. Catalog changes must not require a new application release for an already supported schema/type.
