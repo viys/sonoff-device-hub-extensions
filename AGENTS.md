@@ -2,22 +2,22 @@
 
 ## Scope
 
-This repository contains maintained SONOFF extension content and the remote registry for both maintained and community extensions. It does not contain the Home Assistant application or generic installer implementation.
+This repository contains maintained SONOFF extension content and the curated remote registry for SONOFF extensions. It does not contain the Home Assistant application or generic installer implementation.
 
 ## Architectural constraints
 
 - Maintain two project repositories: [application](https://github.com/viys/sonoff-device-hub) and [extensions](https://github.com/viys/sonoff-device-hub-extensions). Do not split the registry or create additional project repositories without approval.
-- SONOFF is the product focus, not a restriction on core code. Device matching, brands and supported capabilities are data-driven.
+- SONOFF-only product. Curated extensions target supported SONOFF devices; other brands may participate as linked automation sources but are not independent supported products. Keep core modular and data-driven. Public extension intake, cross-brand marketplace, custom sources and general SDK are outside the product target; any change needs explicit owner decision.
 - Application releases, extension releases and remote catalog refreshes are independent. The canonical catalog lives in the extensions repository; never require an application upgrade merely to discover a new compatible extension.
-- Community authors retain their own repositories and release artifacts; catalog entries contain metadata, not copied community source.
+- External SONOFF contributions require maintainer review, rights and provenance checks; preserve original authorship. No public extension intake.
 - Migrate selected existing blueprints only after checking permissions, provenance and compatibility. Do not depend on the old home-assistant-blueprints repository at runtime.
 - Never imply official SONOFF endorsement or Marketplace approval before confirmation.
 
 ## Development workflow
 
-- Read the current [PLAN.md](https://github.com/viys/sonoff-device-hub/blob/3e26ae8c7f16fcb12812447ea51350bec497f029/PLAN.md) before changing architecture. Respect explicit user decisions; treat proposed paths, APIs, versions and schedules as RFCs.
-- Current phase: B-local and B-market.1 owner accepted; B-market.2 not authorized, C1 not started. Read [PLAN](PLAN.md), [application scope](https://github.com/viys/sonoff-device-hub/blob/3e26ae8c7f16fcb12812447ea51350bec497f029/docs/architecture/mvp-scope.md) and [extension-side PoC](docs/poc/implementation-plan.md). Remain documentation-only until explicit C1 authorization after B-market acceptance or explicit distribution-risk acceptance.
-- MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first: ZBL Weekly Schedule), plus necessary device metadata/catalog and validation. Z2M converters, cards, packs, presets, tools, firmware, general SDK, custom sources and public community intake remain planning-only; no scaffolding or implementation. Core remains vendor-neutral; canonical schema in application repository.
+- Read the current [PLAN.md](https://github.com/viys/sonoff-device-hub/blob/1bfefe94888331e32fc718a58c37a2575f05148a/PLAN.md) before changing architecture. Respect explicit user decisions; treat proposed paths, APIs, versions and schedules as RFCs.
+- Current phase: B-local and B-market.1 owner accepted; B-market.2 not authorized, C1 not started. Read [PLAN](PLAN.md), [application scope](https://github.com/viys/sonoff-device-hub/blob/1bfefe94888331e32fc718a58c37a2575f05148a/docs/architecture/mvp-scope.md) and [extension-side PoC](docs/poc/implementation-plan.md). Remain documentation-only until explicit C1 authorization after B-market acceptance or explicit distribution-risk acceptance.
+- MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first: ZBL Weekly Schedule), plus necessary device metadata/catalog and validation. Z2M converters, cards, packs, presets, tools, firmware, general SDK, custom sources and public community intake are outside the product target; other listed types remain planning-only; no scaffolding or implementation. Core remains modular and data-driven; canonical schema in application repository.
 - C1 blueprint metadata only; C2 blueprint implementation, C3 Quirk, C4 ZBL panel each separately authorized after prior evidence. No releases, tags, migration or real device writes without relevant authorization. Stop at each phase report.
 - Research official documentation and actual upstream code. Record repository, commit SHA, file path, evidence, license and limitations in research notes. Separate verified facts, proposals and open questions.
 - Keep changes focused. Do not silently change architecture, dependencies, licenses, public APIs or supported versions. Ask for a decision when a consequential tradeoff is unresolved.
@@ -41,7 +41,7 @@ This repository contains maintained SONOFF extension content and the remote regi
 - Use the application repository's versioned canonical schema. Do not invent a divergent schema here.
 - Give each extension a stable ID, independent version, provenance, license and compatibility metadata; artifact metadata applies to installable artifacts, not dependency-only device packs. Do not guess supported models or firmware ranges.
 - Publish validated version-pinned artifacts before referencing them in the generated index. Do not use an ambiguous repository-wide latest release as an extension version.
-- Separate maintained entries, community entries and revocations. Review publisher identity and source ownership; never equate directory inclusion with code safety.
+- Separate maintained entries and revocations. Review publisher identity and source ownership; never equate directory inclusion with code safety.
 - Keep index generation deterministic. Validate references, uniqueness, hashes, dependencies and compatibility; protect the last valid index.
 - Do not import third-party source merely for catalog inclusion. Preserve original ownership and licenses.
 - For migrated SONOFF content, document source revision and migration rationale. Device protocol changes require device-specific tests; do not assume identical behavior across models or firmware.
@@ -50,3 +50,7 @@ This repository contains maintained SONOFF extension content and the remote regi
 ## Definition of done
 
 Changes include appropriate validation, source and license records, and clear compatibility limits. Catalog changes must not require a new application release for an already supported schema/type.
+
+## SONOFF product boundary (ADR-011)
+
+SONOFF-only product. Curated extensions target supported SONOFF devices; other brands may participate as linked automation sources but are not independent supported products. Keep core modular and data-driven. Public extension intake, cross-brand marketplace, custom sources and general SDK are outside the product target; any change needs explicit owner decision.

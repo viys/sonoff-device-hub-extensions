@@ -1,10 +1,10 @@
 # Catalog and release engineering
 
-2026-12-02 | Proposed companion to [application release research](https://github.com/viys/sonoff-device-hub/blob/3e26ae8c7f16fcb12812447ea51350bec497f029/docs/research/release-engineering.md) and [ADR-007](https://github.com/viys/sonoff-device-hub/blob/3e26ae8c7f16fcb12812447ea51350bec497f029/docs/decisions/architecture-decisions.md).
+2026-12-02 | Proposed companion to [application release research](https://github.com/viys/sonoff-device-hub/blob/1bfefe94888331e32fc718a58c37a2575f05148a/docs/research/release-engineering.md) and [ADR-007](https://github.com/viys/sonoff-device-hub/blob/1bfefe94888331e32fc718a58c37a2575f05148a/docs/decisions/architecture-decisions.md).
 
 ## MVP boundary
 
-MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first: ZBL Weekly Schedule), plus necessary device metadata/catalog and validation. Z2M converters, cards, packs, presets, tools, firmware, general SDK, custom sources and public community intake remain planning-only; no scaffolding or implementation. Core remains vendor-neutral; canonical schema in application repository.
+MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first: ZBL Weekly Schedule), plus necessary device metadata/catalog and validation. Z2M converters, cards, packs, presets, tools, firmware, general SDK, custom sources and public community intake are outside the product target; other listed types remain planning-only; no scaffolding or implementation. Core remains modular and data-driven; canonical schema in application repository.
 
 ## Independent publication
 
@@ -29,8 +29,12 @@ PR validation is read-only with no secrets, pinned reviewed actions, pinned sche
 
 ## Catalog policy
 
-Default proposed URL is raw.githubusercontent.com/viys/sonoff-device-hub-extensions/master/registry/index.json; path not yet published. No device instances, credentials or private network info in public catalog. Review publisher identity and license before acceptance. Explicit revocation blocks future installs and warns users; C2 requires successful online catalog revalidation before installation or update, even if browsing cache is fresh; never silently remove installed files. Never advertise unverified version compatibility. Community sources remain original author releases; custom-source namespace isolation managed by application.
+Default proposed URL is raw.githubusercontent.com/viys/sonoff-device-hub-extensions/master/registry/index.json; path not yet published. No device instances, credentials or private network info in public catalog. Review publisher identity and license before acceptance. Explicit revocation blocks future installs and warns users; C2 requires successful online catalog revalidation before installation or update, even if browsing cache is fresh; never silently remove installed files. Never advertise unverified version compatibility. Only curated SONOFF sources are in scope; no custom-source workflow.
 
 ## Gate
 
 Do not create production catalog, tags, releases or GitHub Actions in this documentation phase or B-market. C1 uses fixtures only; actual extension publication separately authorized. C1 uses local fixture generation first; release engineering remains a later authorized test. Test-only fixture publishing requires owner approval. No changes to app version needed for supported metadata/type updates. Exact signing mechanism, tag format, publication permissions, source field layout and retention policy require approval/validation.
+
+## SONOFF product boundary (ADR-011)
+
+SONOFF-only product. Curated extensions target supported SONOFF devices; other brands may participate as linked automation sources but are not independent supported products. Keep core modular and data-driven. Public extension intake, cross-brand marketplace, custom sources and general SDK are outside the product target; any change needs explicit owner decision.

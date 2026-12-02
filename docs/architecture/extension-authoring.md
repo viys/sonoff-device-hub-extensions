@@ -1,10 +1,10 @@
 # Extension authoring and repository structure
 
-2026-12-02 | Proposed. Canonical contract: [registry protocol RFC](https://github.com/viys/sonoff-device-hub/blob/3e26ae8c7f16fcb12812447ea51350bec497f029/docs/architecture/registry-protocol.md). Do not duplicate the schema here.
+2026-12-02 | Proposed. Canonical contract: [registry protocol RFC](https://github.com/viys/sonoff-device-hub/blob/1bfefe94888331e32fc718a58c37a2575f05148a/docs/architecture/registry-protocol.md). Do not duplicate the schema here.
 
 ## MVP boundary
 
-MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first: ZBL Weekly Schedule), plus necessary device metadata/catalog and validation. Z2M converters, cards, packs, presets, tools, firmware, general SDK, custom sources and public community intake remain planning-only; no scaffolding or implementation. Core remains vendor-neutral; canonical schema in application repository.
+MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first: ZBL Weekly Schedule), plus necessary device metadata/catalog and validation. Z2M converters, cards, packs, presets, tools, firmware, general SDK, custom sources and public community intake are outside the product target; other listed types remain planning-only; no scaffolding or implementation. Core remains modular and data-driven; canonical schema in application repository.
 
 Only create directories as corresponding phases are authorized. Long-term layout below is not a checklist.
 
@@ -14,7 +14,6 @@ Only create directories as corresponding phases are authorized. Long-term layout
 registry/
   publishers/
   first-party/
-  community/
   revocations/
   index.json                 # generated, not hand-edited
 devices/
@@ -56,4 +55,8 @@ After C1 authorization, initial schema/metadata fixtures cover one source, stabl
 
 Do not build a dependency solver, SDK, multi-source merge or general manifest generator during C1 unless explicitly required by approved fixture scope. Check canonical schema at pinned commit, uniqueness, publisher ownership, device references, dependency constraints/cycles, release ID/version, raw artifact hash and size, safe filenames, allowed type and license/provenance. Strictly reject malformed YAML for blueprint PoC; no automatic automation execution. Validate exact device protocol and firmware ranges before real device support claims. Maintain migration provenance for old blueprint repository and preserve old user links; do not depend on it at runtime.
 
-Community entries contain metadata pointing to original repositories and releases, not copied source. Catalog review does not imply source safety or SONOFF official endorsement. Community intake remains deferred until submission and security rules approved.
+External SONOFF contributions require review and licensing; preserve provenance. Catalog review does not establish code safety or official endorsement. No public intake workflow is planned.
+
+## SONOFF product boundary (ADR-011)
+
+SONOFF-only product. Curated extensions target supported SONOFF devices; other brands may participate as linked automation sources but are not independent supported products. Keep core modular and data-driven. Public extension intake, cross-brand marketplace, custom sources and general SDK are outside the product target; any change needs explicit owner decision.

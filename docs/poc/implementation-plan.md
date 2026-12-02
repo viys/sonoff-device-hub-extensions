@@ -1,6 +1,6 @@
 # Extensions-side PoC plan
 
-2026-12-02 | Confirmed MVP scope; no code or tests executed in this repository. Follow [application PoC](https://github.com/viys/sonoff-device-hub/blob/3e26ae8c7f16fcb12812447ea51350bec497f029/docs/poc/implementation-plan.md). B-local and B-market.1 accepted; BM04 blocked, BM05–08 not run. Wait for B-market acceptance or explicit distribution-risk acceptance and separate C1 authorization.
+2026-12-02 | Confirmed MVP scope; no code or tests executed in this repository. Follow [application PoC](https://github.com/viys/sonoff-device-hub/blob/1bfefe94888331e32fc718a58c37a2575f05148a/docs/poc/implementation-plan.md). B-local and B-market.1 accepted; BM04 blocked, BM05–08 not run. Wait for B-market acceptance or explicit distribution-risk acceptance and separate C1 authorization.
 
 | Work ID | Companion app task | Deliverable / acceptance |
 |---|---|---|
@@ -21,3 +21,7 @@ Use local fixture/mocked transport first. Remote fixture publication only after 
 - E10 / MVP: verify all three real features and independent updates with application; security, regression, publication evidence. Other types remain planning-only. Stop at each phase; no release or production operation without approval.
 
 No tags, workflows, manifests or runtime directories created in this phase.
+
+## SONOFF product boundary (ADR-011)
+
+SONOFF-only product. Curated extensions target supported SONOFF devices; other brands may participate as linked automation sources but are not independent supported products. Keep core modular and data-driven. Public extension intake, cross-brand marketplace, custom sources and general SDK are outside the product target; any change needs explicit owner decision.
