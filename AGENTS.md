@@ -16,7 +16,7 @@ This repository contains maintained SONOFF extension content and the remote regi
 ## Development workflow
 
 - Read the current [PLAN.md](https://github.com/viys/sonoff-device-hub/blob/master/PLAN.md) before changing architecture. Respect explicit user decisions; treat proposed paths, APIs, versions and schedules as RFCs.
-- Current phase: P0-A technical research. Do not implement full production features or create speculative scaffolding without a requested task.
+- Current phase: architecture review complete; application-side local P0-B awaits explicit owner authorization. This repository remains documentation-only during P0-B. Read the [application P0-B contract](https://github.com/viys/sonoff-device-hub/blob/master/docs/poc/p0-b-development-contract.md) and [extension-side PoC](docs/poc/implementation-plan.md). PLAN defines product scope; current phase contract governs execution, research is historical evidence. Do not create schema, fixtures, catalog, extension code or CI until B-local PASS and owner approval of C1. B-market is a separate distribution gate.
 - Research official documentation and actual upstream code. Record repository, commit SHA, file path, evidence, license and limitations in research notes. Separate verified facts, proposals and open questions.
 - Keep changes focused. Do not silently change architecture, dependencies, licenses, public APIs or supported versions. Ask for a decision when a consequential tradeoff is unresolved.
 - Do not copy upstream code without license and attribution review. Never commit credentials, tokens, private device data or local reference clones.
@@ -37,7 +37,7 @@ This repository contains maintained SONOFF extension content and the remote regi
 - Keep catalog metadata in `registry/`, device descriptions in `devices/`, and maintained source code in `extensions/` when those directories are introduced.
 - Prefer one implementation per reusable extension; associate multiple devices through metadata instead of copying code.
 - Use the application repository's versioned canonical schema. Do not invent a divergent schema here.
-- Give each extension a stable ID, independent version, provenance, license, compatibility and artifact metadata. Do not guess supported models or firmware ranges.
+- Give each extension a stable ID, independent version, provenance, license and compatibility metadata; artifact metadata applies to installable artifacts, not dependency-only device packs. Do not guess supported models or firmware ranges.
 - Publish validated version-pinned artifacts before referencing them in the generated index. Do not use an ambiguous repository-wide latest release as an extension version.
 - Separate maintained entries, community entries and revocations. Review publisher identity and source ownership; never equate directory inclusion with code safety.
 - Keep index generation deterministic. Validate references, uniqueness, hashes, dependencies and compatibility; protect the last valid index.
