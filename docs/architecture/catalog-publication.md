@@ -4,7 +4,7 @@
 
 ## Independent publication
 
-Each extension has independent strict SemVer. Proposed tag extension/<stable-id>/vX.Y.Z and asset name including ID/version; validate GitHub tag/URL handling before adopting. Do not use repository-wide latest release. Artifacts referenced by original publisher, source commit, version, size and SHA-256. Same extension/version must not be republished with different bytes.
+Each extension has independent strict SemVer. Proposed tag extension/<stable-id>/vX.Y.Z and asset name including ID/version; validate GitHub tag/URL handling before adopting. Do not use repository-wide latest release. Artifacts referenced by original publisher, source commit, version, size and SHA-256. Same source/extension/version must not be republished with different bytes; retain observed/published release history to detect digest changes, including withdrawn versions.
 
 ```mermaid
 flowchart TD
@@ -25,8 +25,8 @@ PR validation is read-only with no secrets, pinned reviewed actions, pinned sche
 
 ## Catalog policy
 
-Default proposed URL is raw.githubusercontent.com/viys/sonoff-device-hub-extensions/master/registry/index.json; path not yet published. No device instances, credentials or private network info in public catalog. Review publisher identity and license before acceptance. Explicit revocation blocks future installs and warns users; never silently remove installed files. Never advertise unverified version compatibility. Community sources remain original author releases; custom-source namespace isolation managed by application.
+Default proposed URL is raw.githubusercontent.com/viys/sonoff-device-hub-extensions/master/registry/index.json; path not yet published. No device instances, credentials or private network info in public catalog. Review publisher identity and license before acceptance. Explicit revocation blocks future installs and warns users; C2 requires successful online catalog revalidation before installation or update, even if browsing cache is fresh; never silently remove installed files. Never advertise unverified version compatibility. Community sources remain original author releases; custom-source namespace isolation managed by application.
 
 ## Gate
 
-Do not create production catalog, tags, releases or GitHub Actions in this documentation phase. Test-only fixture publishing requires owner approval. No changes to app version needed for supported metadata/type updates. Exact signing mechanism, tag format, publication permissions, source field layout and retention policy require approval/validation.
+Do not create production catalog, tags, releases or GitHub Actions in this documentation phase or application P0-B. C1 uses local fixture generation first; release engineering remains a later authorized test. Test-only fixture publishing requires owner approval. No changes to app version needed for supported metadata/type updates. Exact signing mechanism, tag format, publication permissions, source field layout and retention policy require approval/validation.
