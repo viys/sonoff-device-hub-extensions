@@ -2,7 +2,7 @@
 
 SONOFF device extensions and the community extension registry for SONOFF Device Hub.
 
-> **Project status:** Early design and technical research. No installable extension catalog has been published yet.
+> **Project status:** Architecture review complete; no implementation during application P0-B. No installable extension catalog has been published yet.
 
 This repository is the planned home for maintained SONOFF device extensions and the remote catalog consumed by [SONOFF Device Hub](https://github.com/viys/sonoff-device-hub). The application is distributed separately.
 
@@ -39,7 +39,7 @@ Community authors will retain their own repositories and release artifacts. The 
 
 ## Development
 
-Read the [project plan](https://github.com/viys/sonoff-device-hub/blob/master/PLAN.md) and [AGENTS.md](AGENTS.md) before contributing. Existing blueprints will be selectively migrated after compatibility and licensing checks, not used as a runtime dependency.
+Read the [project plan](https://github.com/viys/sonoff-device-hub/blob/master/PLAN.md) and [AGENTS.md](AGENTS.md) before contributing. See [architecture](docs/architecture/README.md) and [extension-side PoC](docs/poc/implementation-plan.md). This repository remains documentation-only until B-local passes and the owner approves C1. Existing blueprints will be selectively migrated after compatibility and licensing checks, not used as a runtime dependency.
 
 ## License and affiliation
 
