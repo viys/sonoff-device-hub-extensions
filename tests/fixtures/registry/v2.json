@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "revision": 2,
+  "generated_at": "2026-12-02T02:00:00Z",
+  "publishers": [
+    {
+      "id": "test-sonoff",
+      "display_name": "C1 Fixture Publisher",
+      "repository": "https://github.com/viys/sonoff-device-hub-extensions",
+      "trust": "test"
+    }
+  ],
+  "devices": [
+    {
+      "id": "test-sonoff-a",
+      "manufacturer": "SONOFF",
+      "model": "C1-FIXTURE-A",
+      "match_rules": [
+        {
+          "id": "test-zha-a",
+          "integration": "zha",
+          "predicates": {
+            "manufacturer": "SONOFF",
+            "model": "C1-SYNTH-A"
+          }
+        }
+      ]
+    },
+    {
+      "id": "test-sonoff-b",
+      "manufacturer": "SONOFF",
+      "model": "C1-FIXTURE-B",
+      "match_rules": [
+        {
+          "id": "test-zha-b",
+          "integration": "zha",
+          "predicates": {
+            "manufacturer": "SONOFF",
+            "model_id": "C1-SYNTH-B"
+          }
+        }
+      ]
+    }
+  ],
+  "extensions": [
+    {
+      "id": "test-sonoff.c1-automation",
+      "publisher_id": "test-sonoff",
+      "name": "C1 Synthetic Automation",
+      "type": "blueprint",
+      "description": "Synthetic metadata. No real model compatibility or installable artifact.",
+      "repository": "https://github.com/viys/sonoff-device-hub-extensions",
+      "license": "Apache-2.0",
+      "scope": "devices",
+      "device_ids": [
+        "test-sonoff-a",
+        "test-sonoff-b"
+      ]
+    }
+  ],
+  "releases": [
+    {
+      "extension_id": "test-sonoff.c1-automation",
+      "version": "1.0.0",
+      "channel": "stable",
+      "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "release_tag": "fixture/v1.0.0",
+      "compatibility": {
+        "ha_min": "2026.11.0"
+      },
+      "dependencies": [],
+      "artifact": {
+        "url": "https://registry-fixture.invalid/c1/v1.0.0/blueprint.yaml",
+        "sha256": "6f3beac59ceff598c4270a6304f522fd47dd9976f8b9b10ff96a93024620058f",
+        "size_bytes": 34,
+        "format": "yaml",
+        "domain": "automation"
+      }
+    },
+    {
+      "extension_id": "test-sonoff.c1-automation",
+      "version": "1.1.0",
+      "channel": "stable",
+      "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "release_tag": "fixture/v1.1.0",
+      "compatibility": {
+        "ha_min": "2026.11.0"
+      },
+      "dependencies": [],
+      "artifact": {
+        "url": "https://registry-fixture.invalid/c1/v1.1.0/blueprint.yaml",
+        "sha256": "84912882c479e00aadec7c837d14f73717e1f79d4af67d33f376e8f79921968e",
+        "size_bytes": 34,
+        "format": "yaml",
+        "domain": "automation"
+      }
+    }
+  ],
+  "revocations": [
+    {
+      "extension_id": "test-sonoff.c1-automation",
+      "version": "1.0.0",
+      "sha256": "6f3beac59ceff598c4270a6304f522fd47dd9976f8b9b10ff96a93024620058f",
+      "reason": "Synthetic superseded fixture",
+      "revoked_at": "2026-12-02T02:00:00Z"
+    }
+  ]
+}

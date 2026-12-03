@@ -1,0 +1,2 @@
+/tests/fixtures/registry/** text eol=lf
+tests/fixtures/blueprints/*.yaml text eol=lf

@@ -1,0 +1,7 @@
+{
+  "application_commit": "cdeaeed276c4125b504178405a2843289dab415f",
+  "schema_path": "schemas/registry-v1.schema.json",
+  "schema_sha256": "3532c395260f88ecdc91ec18cc16650e8250c37bea9947c0aea9604d4d0e71f8",
+  "validator_path": "custom_components/sonoff_device_hub/registry_schema.py",
+  "validator_lf_sha256": "1a0edc36a974d75a5c604bf6137c363b4fd11f3fb3d71c947c36f266152257b1"
+}

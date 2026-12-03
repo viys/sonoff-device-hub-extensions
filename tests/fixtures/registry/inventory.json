@@ -1,0 +1,25 @@
+[
+  {
+    "id": "fixture-a",
+    "name": "C1 Fixture A",
+    "manufacturer": "SONOFF",
+    "model": "C1-SYNTH-A"
+  },
+  {
+    "id": "fixture-b",
+    "name": "C1 Fixture B",
+    "manufacturer": "SONOFF",
+    "model_id": "C1-SYNTH-B"
+  },
+  {
+    "id": "fixture-unrelated",
+    "name": "SONOFF in name only",
+    "manufacturer": "C1 Unrelated",
+    "model": "C1-SYNTH-A"
+  },
+  {
+    "id": "fixture-unknown",
+    "name": "C1 Fixture Unknown",
+    "manufacturer": "SONOFF"
+  }
+]
