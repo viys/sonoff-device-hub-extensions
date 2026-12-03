@@ -15,6 +15,7 @@ from zigpy.zcl import foundation as zcl
 from zigpy.zcl.clusters.general import Ota
 
 from extensions.sonoff_zbl_schedule.controller import ZblScheduleController
+from extensions.sonoff_zbl_schedule import ha_panel
 from extensions.sonoff_zbl_schedule.ha_panel import register_zbl_panel
 from extensions.sonoff_zbl_schedule.schedule import DeviceSchedule
 from extensions.sonoff_zbl_schedule.wire import ScheduleError, Transition, read_day, read_request, write_request
@@ -231,7 +232,12 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
             pending.append(task)
             return task
 
-        hass = SimpleNamespace(data={}, async_create_background_task=background)
+        entry = SimpleNamespace(entry_type=None, disabled_by=None, config_entries={"gateway"},
+                                identifiers={("zha", "fixture")}, connections={(ha_panel.dr.CONNECTION_ZIGBEE, "fixture")})
+        registry = SimpleNamespace(async_get=Mock(return_value=entry))
+        gateway = SimpleNamespace(config_entry=SimpleNamespace(entry_id="gateway"))
+        hass = SimpleNamespace(data={ha_panel.DATA_ZHA: SimpleNamespace(gateway_proxy=gateway)},
+                               async_create_background_task=background)
         runtime = register_zbl_panel(hass, "valve")
         commands = hass.data["websocket_api"]
         self.assertEqual(len(commands), 3)
@@ -246,7 +252,12 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
             await pending.pop()
             connection.async_handle_exception.assert_not_called()
 
-        with patch("extensions.sonoff_zbl_schedule.ha_panel._zha_device", return_value=self.device) as resolve:
+        # Keep access checks in front of the real resolver and native proxy shape.
+        with (
+            patch.object(ha_panel.dr, "async_get", return_value=registry),
+            patch.object(ha_panel, "async_get_zha_device_proxy",
+                         return_value=SimpleNamespace(device=SimpleNamespace(device=self.device))) as resolve,
+        ):
             connection.user.is_admin = False
             with self.assertRaises(Unauthorized):
                 await call("read", group=2)

@@ -47,7 +47,7 @@ def _zha_device(hass: HomeAssistant, identifier: str) -> ZigbeeDevice:
     ):
         raise ScheduleError("device_unavailable")
     try:
-        device = async_get_zha_device_proxy(hass, identifier).device.zigpy_device
+        device = async_get_zha_device_proxy(hass, identifier).device.device
     except (AttributeError, KeyError, StopIteration, ValueError):
         raise ScheduleError("device_unavailable") from None
     if not isinstance(device, ZigbeeDevice):
