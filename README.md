@@ -22,7 +22,9 @@ tests/                             # Repository-wide fixtures and integration te
 docs/                              # Developer and user documentation
 ```
 
-> **`registry/index.json` is generated output.** Always use `scripts/prepare_registry.py` to regenerate it from monorepo sources. Manual edits will be overwritten.
+> **`registry/index.json` is generated output.** Assemble with `scripts/generate_manifests.py`, then validate via `scripts/prepare_registry.py` / Hub schema. Manual edits will be overwritten.
+>
+> **Quirk updates:** CI monitors upstream PR digests and may open review candidates. **Never publish quirk changes without explicit maintainer approval.** See [extension authoring](docs/architecture/extension-authoring.md).
 
 ## Distribution
 

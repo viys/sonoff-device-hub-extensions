@@ -23,17 +23,19 @@ flowchart TD
 
 Catalog-only changes follow validation and generation without triggering app release or unnecessary extension rebuild. Shared source changes validate all affected extensions. Generated index deterministic except publication revision/time. Keep revocations in same snapshot initially. Use monotonically increasing revision even to restore older content; no stale lower-revision rollback. Serialize publication, compare latest base before writing, retry generation against new base rather than overwrite concurrent changes. Failed artifact or index validation leaves previous catalog available.
 
-### Prepare a local candidate
+### Generate from monorepo sources
 
-Run `scripts/prepare_registry.py` with the application checkout that will consume the index. It uses the application's canonical v1 validator, verifies the exact locally staged bytes for every release URL, and writes the deterministic candidate only after every check passes.
+Active catalog inputs are monorepo roots (`blueprints/`, `quirks/*/SOURCE.json`, `devices/`), not retired `candidates/` or `reviewed-sources/` paths.
+
+1. Assemble wire JSON from monorepo sources:
 
 ```text
-python scripts/prepare_registry.py --application ../sonoff-device-hub --manifests reviewed-metadata.json --assets staged-assets --output index.candidate.json
+python scripts/generate_manifests.py --revision <N> --output registry/index.json
 ```
 
-Supply the reviewed metadata in the existing wire shape, including the intended revision and UTC generation time. Arrange each staged YAML under its release tag, for example `staged-assets/extension/sonoff.remote-temperature/v1.0.0/blueprint.yaml`. For subsequent revisions, pass the exact current published snapshot with `--previous`. The command preserves published release identities and digests and requires a higher revision when the snapshot changes.
+2. Validate with the Hub application's schema (v2) / `scripts/prepare_registry.py` before replacing the published index. Preserve published release identities and digests; bump revision when the snapshot changes.
 
-Current v1 accepts blueprints. This command prepares local bytes, while publication requires the assigned license or rights record and verification of the public release assets before replacing `registry/index.json`.
+Quirk CI may open update candidates when upstream digests change, but **must not** auto-publish. Maintainer approval (update approved `SOURCE.json`, regenerate, commit) is required before Hub clients consume a new quirk revision. Publication still requires the assigned license or rights record and verification of public release assets before replacing `registry/index.json`.
 
 ## CI trust boundaries
 

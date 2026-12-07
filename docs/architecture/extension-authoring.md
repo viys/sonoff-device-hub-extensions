@@ -8,34 +8,55 @@ MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first
 
 Only create directories as corresponding phases are authorized. Long-term layout below is not a checklist.
 
-## Source organization
+## Active monorepo layout (current)
+
+Active authoring roots are type-separated. Do **not** author under retired paths `candidates/` or `reviewed-sources/`.
 
 ```text
-registry/
-  publishers/
-  first-party/
-  revocations/
-  index.json                 # generated, not hand-edited
-devices/
-  <catalog-device-id>/device.json
-extensions/
-  blueprints/<extension-id>/
-  zha-quirks/<extension-id>/
-  z2m-converters/<extension-id>/
-  panels/<extension-id>/
-  cards/<extension-id>/
-  device-packs/<extension-id>/
-  presets/<extension-id>/
-  tools/<extension-id>/
-shared/
-schemas/                    # pinned reference or generated copy only
+blueprints/
+  automation/sonoff/*.yaml     # flat SONOFF blueprint stems only
+  tests/test_<stem>.py         # 1:1 dedicated test per stem
+  extensions.toml              # stem -> extension_id, name, version, device_ids, source_commit
+quirks/
+  sonoff/<quirk-id>/SOURCE.json  # pointer-only metadata (no canonical local quirk.py)
+panels/                        # independent panel components
+devices/*.json                 # one device match record per catalog device id
+registry/index.json            # generated-only — do not hand-edit
 scripts/
-tests/
-docs/
+  generate_manifests.py        # monorepo sources -> catalog wire JSON
+  prepare_registry.py          # schema/digest validation + revision guards
+  check_quirk_updates.py       # CI quirk digest monitor
 .github/workflows/
+  quirk-monitor.yml            # scheduled/manual PR digest watch
 ```
 
-This is a future layout, not a requirement to create empty directories. PLAN's devices.json can be a derived export if needed; initial client consumes only the self-contained index. Device records associate many devices with one implementation; do not duplicate source. Firmware distribution remains gated by rights and OTA safety.
+`registry/index.json` is always generated from monorepo inputs. PLAN's devices.json can be a derived export if needed; Hub consumes the self-contained index. Device records associate many devices with one implementation; do not duplicate source. Firmware distribution remains gated by rights and OTA safety.
+
+## Blueprint migration scope
+
+Only these four curated blueprints are in the monorepo (migrated from `viys/home-assistant-blueprints`):
+
+| Stem | Display name | Catalog devices |
+|---|---|---|
+| `door_window_link_tp_wgzba` | Link Door and Window Sensors to TP-WGZBA | TP-WGZBA |
+| `trv_target_temperature_link_tp_wgzba` | Link TP-WGZBA Target Temperature to TRVs | TP-WGZBA, TRVZB, TRV-ZBL, TRV-ZBT |
+| `remote_source_link_snzb02dr2` | Sync Remote Sensor to SNZB-02DR2 | SNZB-02DR2 |
+| `remote_temperature_average_link_sonoff_thermostatic` | Sync Average Temperature to SONOFF Thermostatic Devices | TP-WGZBA, TRVZB, TRV-ZBL, TRV-ZBT |
+
+Keep YAML under the flat path `blueprints/automation/sonoff/`. Keep `device_ids` in `extensions.toml` aligned with models listed in each blueprint YAML. Set an explicit human-readable `name` in `extensions.toml` (do not rely on stem title-casing).
+
+## Quirk pointer policy
+
+Managed quirks store **pointer metadata only** in `quirks/.../SOURCE.json` (upstream repo, PR, path, reviewed commit, digests). Local `quirk.py` copies are not the canonical authoring artifact.
+
+CI (`.github/workflows/quirk-monitor.yml`) periodically and on demand:
+
+1. Resolves current upstream script bytes for each pointer
+2. Compares SHA-256 to the approved digest
+3. Opens a reviewable candidate / alert when bytes change or the source is unavailable
+4. **Never** mutates approved release metadata or publishes on its own
+
+**Manual approval is required before publication.** A CI candidate must be reviewed and explicitly approved by a maintainer (update `SOURCE.json`, regenerate catalog, publish) before Hub clients see the new quirk revision. Unapproved candidates leave production `registry/index.json` on the last approved quirk metadata.
 
 ## Authoring contracts
 
