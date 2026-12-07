@@ -10,6 +10,14 @@
         "manufacturer": "SONOFF",
         "model": "SNZB-02DR2"
       }
+    },
+    {
+      "id": "mqtt-snzb-02dr2",
+      "integration": "mqtt",
+      "predicates": {
+        "manufacturer": "SONOFF",
+        "model_id": "SNZB-02DR2"
+      }
     }
   ],
   "blueprints": [
