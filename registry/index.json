@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "revision": 2,
-  "generated_at": "2026-12-07T08:10:44Z",
+  "generated_at": "2026-12-07T08:16:32Z",
   "publishers": [
     {
       "id": "sonoff",
@@ -168,7 +168,7 @@
       "revision_kind": "semver",
       "channel": "stable",
       "release_tag": "extension/sonoff.door-window-tp-wgzba/v1.0.0",
-      "source_commit": "HEAD",
+      "source_commit": "ae0cb330ceed4c1345236cfdd332c006f6f98e4f",
       "compatibility": {
         "ha_min": "2026.11.0"
       },
@@ -187,7 +187,7 @@
       "revision_kind": "semver",
       "channel": "stable",
       "release_tag": "extension/sonoff.trv-target-tp-wgzba/v1.0.0",
-      "source_commit": "HEAD",
+      "source_commit": "b086828e19fe437734f32b6b7173fbf60833f34e",
       "compatibility": {
         "ha_min": "2026.11.0"
       },
@@ -206,7 +206,7 @@
       "revision_kind": "semver",
       "channel": "stable",
       "release_tag": "extension/sonoff.remote-snzb-02dr2/v1.0.0",
-      "source_commit": "HEAD",
+      "source_commit": "b30cca8df6732ace24410ff8c0b179dad2beadbb",
       "compatibility": {
         "ha_min": "2026.11.0"
       },
@@ -225,7 +225,7 @@
       "revision_kind": "semver",
       "channel": "stable",
       "release_tag": "extension/sonoff.average-temperature/v1.0.0",
-      "source_commit": "HEAD",
+      "source_commit": "b30cca8df6732ace24410ff8c0b179dad2beadbb",
       "compatibility": {
         "ha_min": "2026.11.0"
       },

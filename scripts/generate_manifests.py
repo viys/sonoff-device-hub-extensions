@@ -67,13 +67,15 @@ def load_blueprints() -> tuple[list[dict], list[dict]]:
             "device_ids": entry["device_ids"],
         })
 
+        source_commit = entry.get("source_commit", "0" * 40)
+
         releases.append({
             "extension_id": ext_id,
             "version": version,
             "revision_kind": "semver",
             "channel": "stable",
             "release_tag": tag,
-            "source_commit": "HEAD",
+            "source_commit": source_commit,
             "compatibility": {"ha_min": "2026.11.0"},
             "dependencies": [],
             "artifact": {

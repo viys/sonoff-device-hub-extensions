@@ -5,23 +5,27 @@
 [blueprints.door_window_link_tp_wgzba]
 extension_id = "sonoff.door-window-tp-wgzba"
 version = "1.0.0"
+source_commit = "ae0cb330ceed4c1345236cfdd332c006f6f98e4f"
 device_ids = ["sonoff-tp-wgzba"]
 license = "Owner authorized"
 
 [blueprints.trv_target_temperature_link_tp_wgzba]
 extension_id = "sonoff.trv-target-tp-wgzba"
 version = "1.0.0"
+source_commit = "b086828e19fe437734f32b6b7173fbf60833f34e"
 device_ids = ["sonoff-tp-wgzba"]
 license = "Owner authorized"
 
 [blueprints.remote_source_link_snzb02dr2]
 extension_id = "sonoff.remote-snzb-02dr2"
 version = "1.0.0"
+source_commit = "b30cca8df6732ace24410ff8c0b179dad2beadbb"
 device_ids = ["sonoff-snzb-02dr2"]
 license = "Owner authorized"
 
 [blueprints.remote_temperature_average_link_sonoff_thermostatic]
 extension_id = "sonoff.average-temperature"
 version = "1.0.0"
+source_commit = "b30cca8df6732ace24410ff8c0b179dad2beadbb"
 device_ids = ["sonoff-tp-wgzba", "sonoff-trvzb", "sonoff-trv-zbl", "sonoff-trv-zbt"]
 license = "Owner authorized"
