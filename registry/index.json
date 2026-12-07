@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "revision": 2,
-  "generated_at": "2026-12-07T08:16:32Z",
+  "generated_at": "2026-12-07T08:22:56Z",
   "publishers": [
     {
       "id": "sonoff",
@@ -90,7 +90,7 @@
   "extensions": [
     {
       "id": "sonoff.door-window-tp-wgzba",
-      "name": "Door Window Link Tp Wgzba",
+      "name": "Link Door and Window Sensors to TP-WGZBA",
       "description": "Curated SONOFF blueprint: door_window_link_tp_wgzba",
       "type": "blueprint",
       "publisher_id": "sonoff",
@@ -103,7 +103,7 @@
     },
     {
       "id": "sonoff.trv-target-tp-wgzba",
-      "name": "Trv Target Temperature Link Tp Wgzba",
+      "name": "Link TP-WGZBA Target Temperature to TRVs",
       "description": "Curated SONOFF blueprint: trv_target_temperature_link_tp_wgzba",
       "type": "blueprint",
       "publisher_id": "sonoff",
@@ -111,12 +111,15 @@
       "scope": "devices",
       "license": "Owner authorized",
       "device_ids": [
-        "sonoff-tp-wgzba"
+        "sonoff-tp-wgzba",
+        "sonoff-trvzb",
+        "sonoff-trv-zbl",
+        "sonoff-trv-zbt"
       ]
     },
     {
       "id": "sonoff.remote-snzb-02dr2",
-      "name": "Remote Source Link Snzb02Dr2",
+      "name": "Sync Remote Sensor to SNZB-02DR2",
       "description": "Curated SONOFF blueprint: remote_source_link_snzb02dr2",
       "type": "blueprint",
       "publisher_id": "sonoff",
@@ -129,7 +132,7 @@
     },
     {
       "id": "sonoff.average-temperature",
-      "name": "Remote Temperature Average Link Sonoff Thermostatic",
+      "name": "Sync Average Temperature to SONOFF Thermostatic Devices",
       "description": "Curated SONOFF blueprint: remote_temperature_average_link_sonoff_thermostatic",
       "type": "blueprint",
       "publisher_id": "sonoff",

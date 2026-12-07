@@ -57,7 +57,7 @@ def load_blueprints() -> tuple[list[dict], list[dict]]:
 
         extensions.append({
             "id": ext_id,
-            "name": stem.replace("_", " ").title(),
+            "name": entry.get("name", stem.replace("_", " ").title()),
             "description": f"Curated SONOFF blueprint: {stem}",
             "type": "blueprint",
             "publisher_id": "sonoff",
