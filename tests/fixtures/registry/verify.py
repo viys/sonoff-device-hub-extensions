@@ -20,9 +20,10 @@ def main() -> None:
     schema = app / pin["schema_path"]
     validator = app / pin["validator_path"]
     assert sha256(schema.read_bytes()).hexdigest() == pin["schema_sha256"], "schema digest mismatch"
-    assert sha256(validator.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == pin["validator_lf_sha256"], (
-        "semantic validator digest mismatch"
-    )
+    validator_digest = sha256(validator.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    revision_pin = json.loads((ROOT / "r2-pin.json").read_bytes())
+    r2 = validator_digest == revision_pin["validator_lf_sha256"]
+    assert r2 or validator_digest == pin["validator_lf_sha256"], "semantic validator digest mismatch"
     sys.path.insert(0, str(validator.parent))
     from registry_schema import CatalogError, load_validator, validate_snapshot
 
@@ -41,6 +42,15 @@ def main() -> None:
             assert reason is None, name
         print(f"PASS {name}")
     print(f"Pinned {pin['application_commit']} schema {pin['schema_sha256']}")
+    if r2:
+        v2 = app / revision_pin["schema_path"]
+        candidate = v2.read_bytes().replace(b"\r\n", b"\n")
+        assert sha256(candidate).hexdigest() == revision_pin["schema_lf_sha256"], "R2 schema digest mismatch"
+        packaged = validator.parent / v2.name
+        assert packaged.read_bytes().replace(b"\r\n", b"\n") == candidate, "R2 packaged schema differs"
+        document = validate_snapshot((ROOT / "r2-v2.json").read_bytes(), load_validator(v2))
+        assert document["schema_version"] == 2
+        print(f"PASS r2-v2.json with exact schema and validator pins based on {revision_pin['application_base_commit']}")
 
 
 if __name__ == "__main__":
