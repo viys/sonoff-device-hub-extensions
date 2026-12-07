@@ -24,6 +24,8 @@ docs/                              # Developer and user documentation
 
 > **`registry/index.json` is generated output.** Assemble with `scripts/generate_manifests.py`, then validate via `scripts/prepare_registry.py` / Hub schema. Manual edits will be overwritten.
 >
+> **Distribution:** Catalog stores blueprint `source_path` + `sha256` (no absolute download URLs, no GitHub Releases). Hub resolves downloads from its configured **extensions repository + git ref** (default `viys/sonoff-device-hub-extensions` @ `master`). Change Hub options to test another branch or fork without editing the catalog.
+>
 > **Quirk updates:** CI monitors upstream PR digests and may open review candidates. **Never publish quirk changes without explicit maintainer approval.** See [extension authoring](docs/architecture/extension-authoring.md).
 
 ## Distribution

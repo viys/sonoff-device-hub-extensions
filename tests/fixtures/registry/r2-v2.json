@@ -93,22 +93,20 @@
   "releases": [
     {
       "extension_id": "test-sonoff.c1-automation",
-      "version": "1.0.0",
+      "revision_kind": "content",
+      "publication_sequence": 1,
+      "source_path": "blueprints/automation/sonoff/fixture.yaml",
       "channel": "stable",
-      "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "release_tag": "fixture/v1.0.0",
       "compatibility": {
         "ha_min": "2026.11.0"
       },
       "dependencies": [],
       "artifact": {
-        "url": "https://registry-fixture.invalid/c1/v1.0.0/blueprint.yaml",
         "sha256": "6f3beac59ceff598c4270a6304f522fd47dd9976f8b9b10ff96a93024620058f",
         "size_bytes": 34,
         "format": "yaml",
         "domain": "automation"
-      },
-      "revision_kind": "semver"
+      }
     },
     {
       "extension_id": "test-sonoff.r2-panel",

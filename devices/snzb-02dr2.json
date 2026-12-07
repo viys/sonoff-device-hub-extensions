@@ -1,5 +1,5 @@
 {
-  "id": "sonoff-snzb-02dr2",
+  "id": "snzb-02dr2",
   "manufacturer": "SONOFF",
   "model": "SNZB-02DR2",
   "match_rules": [
@@ -11,5 +11,8 @@
         "model": "SNZB-02DR2"
       }
     }
+  ],
+  "blueprints": [
+    "automation/sonoff/remote_source_link_snzb02dr2.yaml"
   ]
 }

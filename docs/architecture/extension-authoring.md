@@ -16,21 +16,20 @@ Active authoring roots are type-separated. Do **not** author under retired paths
 blueprints/
   automation/sonoff/*.yaml     # flat SONOFF blueprint stems only
   tests/test_<stem>.py         # 1:1 dedicated test per stem
-  extensions.toml              # stem -> extension_id, name, version, device_ids, source_commit
 quirks/
-  sonoff/<quirk-id>/SOURCE.json  # pointer-only metadata (no canonical local quirk.py)
+  sonoff/<quirk-id>/SOURCE.json  # pointer-only pin (PR + digests); not listed in catalog
 panels/                        # independent panel components
-devices/*.json                 # one device match record per catalog device id
-registry/index.json            # generated-only — do not hand-edit
+devices/*.json                 # match rules + blueprints[] stems + quirks[] dirs
+registry/index.json            # generated-only: { revision, devices[] }
 scripts/
-  generate_manifests.py        # monorepo sources -> catalog wire JSON
-  prepare_registry.py          # schema/digest validation + revision guards
+  generate_manifests.py        # devices/*.json -> catalog wire JSON
+  prepare_registry.py          # Hub v3 schema validation
   check_quirk_updates.py       # CI quirk digest monitor
 .github/workflows/
   quirk-monitor.yml            # scheduled/manual PR digest watch
 ```
 
-`registry/index.json` is always generated from monorepo inputs. PLAN's devices.json can be a derived export if needed; Hub consumes the self-contained index. Device records associate many devices with one implementation; do not duplicate source. Firmware distribution remains gated by rights and OTA safety.
+`registry/index.json` is generated-only and slim: `{ revision, devices: [id, ...] }`. Full device records live only in `devices/<id>.json`. `blueprints` entries are paths under `blueprints/` (e.g. `automation/sonoff/door_window_link_tp_wgzba.yaml`); `quirks` entries are dirs under `quirks/` (e.g. `sonoff/tp_wgzba` → `SOURCE.json`). Hub fetches the index, then each device JSON, and prepends `blueprints/` or `quirks/` when resolving URLs. MQTT match rules use `model_id`; ZHA rules use `model`.
 
 ## Blueprint migration scope
 
@@ -43,7 +42,9 @@ Only these four curated blueprints are in the monorepo (migrated from `viys/home
 | `remote_source_link_snzb02dr2` | Sync Remote Sensor to SNZB-02DR2 | SNZB-02DR2 |
 | `remote_temperature_average_link_sonoff_thermostatic` | Sync Average Temperature to SONOFF Thermostatic Devices | TP-WGZBA, TRVZB, TRV-ZBL, TRV-ZBT |
 
-Keep YAML under the flat path `blueprints/automation/sonoff/`. Keep `device_ids` in `extensions.toml` aligned with models listed in each blueprint YAML. Set an explicit human-readable `name` in `extensions.toml` (do not rely on stem title-casing).
+Keep YAML under the flat path `blueprints/automation/sonoff/`. Keep each stem listed on the relevant `devices/*.json` `blueprints` arrays (aligned with models in the YAML). Display names come from the YAML / UI humanization of the stem; there is no separate blueprint manifest table in the catalog.
+
+Blueprints are **repo-path based**: catalog stores only stems; Hub fetches `blueprints/automation/sonoff/{stem}.yaml` via `extensions_repository` + `extensions_ref` and hashes live bytes for install/update. No SemVer, no GitHub Release assets, no per-blueprint digest in the catalog.
 
 ## Quirk pointer policy
 
@@ -70,9 +71,9 @@ CI (`.github/workflows/quirk-monitor.yml`) periodically and on demand:
 | Source item | Responsibility |
 |---|---|
 | Publisher metadata | Stable namespace and ownership/provenance |
-| Device metadata | Marketing display identity and explicit integration-specific raw matching rules |
-| Extension manifest | Stable publisher.slug ID, type, license, scope, device associations, repository |
-| Release metadata | Independent SemVer, channel, commit/tag, compatibility, dependencies, versioned artifact URL/hash/size |
+| Device metadata | Display identity, match rules, blueprint stems, quirk dirs |
+| Quirk SOURCE.json | Approved PR pin (commit, digests); fetched by Hub from quirk path |
+| Catalog snapshot | Monotonic revision + devices[] only |
 | Revocation | Exact affected version or digest, reason, timestamp |
 
 Source file names and JSON layout remain RFC; the generator must normalize to the canonical application schema. Extensions cannot supply arbitrary install commands/paths. Do not use wildcard model matching without explicit approved rule. Device firmware and HA/library versions have separate schemes. Unknown values are not evidence of compatibility. A device pack is dependencies only, not executable artifact.
