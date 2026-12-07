@@ -23,6 +23,18 @@ flowchart TD
 
 Catalog-only changes follow validation and generation without triggering app release or unnecessary extension rebuild. Shared source changes validate all affected extensions. Generated index deterministic except publication revision/time. Keep revocations in same snapshot initially. Use monotonically increasing revision even to restore older content; no stale lower-revision rollback. Serialize publication, compare latest base before writing, retry generation against new base rather than overwrite concurrent changes. Failed artifact or index validation leaves previous catalog available.
 
+### Prepare a local candidate
+
+Run `scripts/prepare_registry.py` with the application checkout that will consume the index. It uses the application's canonical v1 validator, verifies the exact locally staged bytes for every release URL, and writes the deterministic candidate only after every check passes.
+
+```text
+python scripts/prepare_registry.py --application ../sonoff-device-hub --manifests reviewed-metadata.json --assets staged-assets --output index.candidate.json
+```
+
+Supply the reviewed metadata in the existing wire shape, including the intended revision and UTC generation time. Arrange each staged YAML under its release tag, for example `staged-assets/extension/sonoff.remote-temperature/v1.0.0/blueprint.yaml`. For subsequent revisions, pass the exact current published snapshot with `--previous`. The command preserves published release identities and digests and requires a higher revision when the snapshot changes.
+
+Current v1 accepts blueprints. This command prepares local bytes, while publication requires the assigned license or rights record and verification of the public release assets before replacing `registry/index.json`.
+
 ## CI trust boundaries
 
 PR validation is read-only with no secrets, pinned reviewed actions, pinned schema and dependencies. No privileged workflow executes unreviewed community code. Separate build from publisher with minimal write scope; publisher verifies artifact and metadata, does not run untrusted scripts. Protect catalog paths through review/CODEOWNERS as feasible; same repository does not provide independent path-level GitHub write permissions. Verify tag protections and release limits before implementation. Signing/attestation and key rotation remain unresolved; hash alone not security certification.

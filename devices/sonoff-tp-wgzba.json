@@ -1,0 +1,15 @@
+{
+  "id": "sonoff-tp-wgzba",
+  "manufacturer": "SONOFF",
+  "model": "TP-WGZBA",
+  "match_rules": [
+    {
+      "id": "zha-tp-wgzba",
+      "integration": "zha",
+      "predicates": {
+        "manufacturer": "SONOFF",
+        "model": "TP-WGZBA"
+      }
+    }
+  ]
+}

@@ -88,11 +88,12 @@ function failureText(error) {
 }
 
 /** Give the editor only the three native operations for the host-selected HA device. */
-export function createZblControls(callWS, deviceId) {
+export function createZblControls(callWS, deviceId, standalone = false) {
   if (typeof callWS !== "function" || typeof deviceId !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(deviceId)) {
     throw new Error("device_unavailable");
   }
-  const call = (action, fields) => callWS({ type: "sonoff_device_hub/zbl_schedule/" + action, device_id: deviceId, ...fields });
+  const prefix = standalone ? "sonoff_zbl_schedule" : "sonoff_device_hub/zbl_schedule";
+  const call = (action, fields) => callWS({ type: prefix + "/" + action, device_id: deviceId, ...fields });
   return Object.freeze({
     api: 1,
     read: (group) => call("read", { group }),

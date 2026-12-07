@@ -1,0 +1,66 @@
+name: Quirk PR Monitor
+
+on:
+  schedule:
+    - cron: '0 8 * * *'  # Daily at 08:00 UTC
+  workflow_dispatch:       # Manual trigger
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-quirk-updates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check quirk pointer updates
+        id: check
+        run: |
+          python scripts/check_quirk_updates.py > quirk-status.json 2>&1 || true
+          cat quirk-status.json
+          echo "status=$(python -c "import json; d=json.load(open('quirk-status.json')); print(d.get('candidates',0))")" >> $GITHUB_OUTPUT
+          echo "unavailable=$(python -c "import json; d=json.load(open('quirk-status.json')); print(d.get('unavailable',0))")" >> $GITHUB_OUTPUT
+
+      - name: Create candidate issue
+        if: steps.check.outputs.status != '0'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const status = JSON.parse(fs.readFileSync('quirk-status.json', 'utf8'));
+            const candidates = status.pointers.filter(p => p.status === 'candidate');
+            const body = candidates.map(c =>
+              `### ${c.extension_id}\n- Approved: \`${c.approved_sha256}\`\n- Current: \`${c.current_sha256}\`\n- ${c.message}`
+            ).join('\n\n');
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `[Quirk Monitor] ${candidates.length} update candidate(s) detected`,
+              body: `Quirk PR monitor detected upstream byte changes.\n\n${body}\n\n**Action required:** Review and approve before publishing.`,
+              labels: ['quirk-candidate']
+            });
+
+      - name: Alert on unavailable sources
+        if: steps.check.outputs.unavailable != '0'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const status = JSON.parse(fs.readFileSync('quirk-status.json', 'utf8'));
+            const unavailable = status.pointers.filter(p => p.status === 'unavailable');
+            const body = unavailable.map(u =>
+              `### ${u.extension_id}\n- Error: ${u.error}`
+            ).join('\n\n');
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `[Quirk Monitor] ${unavailable.length} source(s) unavailable`,
+              body: `Quirk PR monitor could not reach upstream sources.\n\n${body}\n\n**No metadata was mutated.** Investigate source availability.`,
+              labels: ['quirk-alert']
+            });

@@ -2,6 +2,7 @@
 
 from asyncio import Lock
 from dataclasses import dataclass
+import logging
 import re
 
 import probatio
@@ -20,8 +21,8 @@ from .zha_transport import ZblZhaTransport
 
 COMMAND_SCOPE = "zbl_schedule"
 _PREFIX = f"sonoff_device_hub/{COMMAND_SCOPE}"
-_RUNTIME_KEY = _PREFIX
-_REGISTERED_KEY = f"{_PREFIX}/registered"
+_STANDALONE_PREFIX = "sonoff_zbl_schedule"
+_LOGGER = logging.getLogger(__name__)
 _DEVICE_ID = probatio.All(str, probatio.Match(r"^[a-zA-Z0-9_-]{1,64}\Z"))
 _TOKEN = probatio.All(str, probatio.Match(r"^[0-9a-f]{32}\Z"))
 _PANEL_ERRORS = frozenset({
@@ -66,9 +67,10 @@ class _Binding:
 class ZblPanelRuntime:
     """Keep only entry-owned device references and revoke them on unload."""
 
-    def __init__(self, hass: HomeAssistant, device_id: str) -> None:
+    def __init__(self, hass: HomeAssistant, device_id: str, runtime_key: str) -> None:
         """Create the one device binding for an explicitly activated panel."""
         self.hass = hass
+        self._runtime_key = runtime_key
         self._device_id = device_id
         self._binding: _Binding | None = None
         self._lock = Lock()
@@ -100,23 +102,25 @@ class ZblPanelRuntime:
             if self._binding is not None:
                 await self._binding.controller.async_close()
                 self._binding = None
-            if self.hass.data.get(_RUNTIME_KEY) is self:
-                self.hass.data.pop(_RUNTIME_KEY)
+            if self.hass.data.get(self._runtime_key) is self:
+                self.hass.data.pop(self._runtime_key)
 
 
 @callback
-def register_zbl_panel(hass: HomeAssistant, device_id: str) -> ZblPanelRuntime:
-    """Expose the fixed API only when the Hub explicitly enables a reviewed artifact."""
-    if _RUNTIME_KEY in hass.data:
+def register_zbl_panel(hass: HomeAssistant, device_id: str, *, standalone: bool = False) -> ZblPanelRuntime:
+    """Register the fixed API under the independent entry or the historical C4 host."""
+    prefix = _STANDALONE_PREFIX if standalone else _PREFIX
+    registered_key = f"{prefix}/registered"
+    if prefix in hass.data:
         raise ScheduleError("device_unavailable")
     if not isinstance(device_id, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", device_id):
         raise ScheduleError("incompatible_device")
-    runtime = ZblPanelRuntime(hass, device_id)
-    if _REGISTERED_KEY not in hass.data:
+    runtime = ZblPanelRuntime(hass, device_id, prefix)
+    if registered_key not in hass.data:
         schemas = {
-            f"{_PREFIX}/read": {"group": int},
-            f"{_PREFIX}/prepare": {"snapshot_id": _TOKEN, "week": list},
-            f"{_PREFIX}/approve": {"approval_id": _TOKEN, "activate": bool},
+            f"{prefix}/read": {"group": int},
+            f"{prefix}/prepare": {"snapshot_id": _TOKEN, "week": list},
+            f"{prefix}/approve": {"approval_id": _TOKEN, "activate": bool},
         }
         validators = {
             command: probatio.Schema({"type": command, "id": int, "device_id": _DEVICE_ID, **fields}, required=True)
@@ -130,7 +134,7 @@ def register_zbl_panel(hass: HomeAssistant, device_id: str) -> ZblPanelRuntime:
             except probatio.Invalid:
                 connection.send_error(raw["id"], "invalid_format", "Invalid ZBL schedule request")
                 return
-            active = host.data.get(_RUNTIME_KEY)
+            active = host.data.get(prefix)
             if active is None:
                 connection.send_error(msg["id"], "device_unavailable", "ZBL panel is unavailable")
                 return
@@ -146,10 +150,11 @@ def register_zbl_panel(hass: HomeAssistant, device_id: str) -> ZblPanelRuntime:
                     result = await controller.async_approve(owner, msg["approval_id"], activate=msg["activate"])
             except ScheduleError as error:
                 reason = str(error)
-                connection.send_error(msg["id"], reason if reason in _PANEL_ERRORS else "unexpected_reply",
-                                      "ZBL schedule operation did not complete")
+                code = reason if reason in _PANEL_ERRORS else "unexpected_reply"
+                _LOGGER.debug("ZBL schedule %s failed (%s)", action, code)
+                connection.send_error(msg["id"], code, "ZBL schedule operation did not complete")
                 return
-            if active._closed or host.data.get(_RUNTIME_KEY) is not active:
+            if active._closed or host.data.get(prefix) is not active:
                 connection.send_error(msg["id"], "device_unavailable", "ZBL panel is unavailable")
             else:
                 connection.send_result(msg["id"], result)
@@ -158,6 +163,6 @@ def register_zbl_panel(hass: HomeAssistant, device_id: str) -> ZblPanelRuntime:
             envelope = probatio.All(probatio.Schema({"type": command}, extra=probatio.ALLOW_EXTRA))
             handler = websocket_api.require_admin(websocket_api.async_response(dispatch))
             websocket_api.async_register_command(hass, websocket_api.websocket_command(envelope)(handler))
-        hass.data[_REGISTERED_KEY] = True
-    hass.data[_RUNTIME_KEY] = runtime
+        hass.data[registered_key] = True
+    hass.data[prefix] = runtime
     return runtime

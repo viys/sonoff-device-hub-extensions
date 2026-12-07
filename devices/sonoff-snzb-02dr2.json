@@ -1,0 +1,15 @@
+{
+  "id": "sonoff-snzb-02dr2",
+  "manufacturer": "SONOFF",
+  "model": "SNZB-02DR2",
+  "match_rules": [
+    {
+      "id": "zha-snzb-02dr2",
+      "integration": "zha",
+      "predicates": {
+        "manufacturer": "SONOFF",
+        "model": "SNZB-02DR2"
+      }
+    }
+  ]
+}

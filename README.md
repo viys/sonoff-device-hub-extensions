@@ -2,34 +2,27 @@
 
 Maintained SONOFF device extensions and the curated registry for SONOFF Device Hub.
 
-> **Project status:** B-local and B-market.1/.2 owner accepted on application side. Extensions implementation not started; no installable catalog published.
-
-This repository is the planned home for maintained SONOFF device extensions and the remote catalog consumed by [SONOFF Device Hub](https://github.com/viys/sonoff-device-hub). The application is distributed separately.
-
-## MVP 1.0 and future planning
-
-MVP 1.0 is limited to maintained blueprints, ZHA quirks and device panels (first: ZBL Weekly Schedule), plus necessary device metadata/catalog and validation. Z2M converters, cards, packs, presets, tools and firmware remain long-term planning-only; general SDK, custom sources and public community intake are outside the product target; no scaffolding or implementation. Core remains modular and data-driven; canonical schema in application repository.
-
-- ZHA quirks and Zigbee2MQTT external converters
-- Home Assistant blueprints
-- Device panels and dashboard cards
-- Device packs, configuration presets and diagnostic tools
-- Device metadata, compatibility information and extension registry
+This is the monorepo for maintained SONOFF device extensions and the curated registry consumed by [SONOFF Device Hub](https://github.com/viys/sonoff-device-hub). The application is distributed separately.
 
 ## Repository layout
 
-Proposed layout; directories will be introduced as implementation requires them.
-
 ```text
-registry/       # Curated catalog metadata and revocations
-devices/        # Device metadata and extension associations
-extensions/     # Maintained extension source code
-shared/         # Reusable components and protocols
-schemas/        # Version-pinned application schema references
-scripts/        # Validation, builds and catalog generation
-tests/          # Extension and catalog tests
-docs/           # Developer and user documentation
+blueprints/                        # Blueprint sources (flat SONOFF automation path)
+  automation/sonoff/*.yaml         # One YAML per curated blueprint
+  tests/test_<stem>.py             # One-to-one dedicated test per stem
+  extensions.toml                  # Stem -> extension_id / version / device mapping
+quirks/                            # ZHA quirk pointer metadata (no local .py source)
+  sonoff/<quirk-id>/SOURCE.json    # Upstream PR, commit, path, digest
+panels/                            # Independent panel components (future)
+devices/                           # Device matching metadata (one JSON per model)
+registry/                          # Generated-only output — do NOT hand-edit
+  index.json                       # Produced by scripts/prepare_registry.py
+scripts/                           # Catalog generation and validation tools
+tests/                             # Repository-wide fixtures and integration tests
+docs/                              # Developer and user documentation
 ```
+
+> **`registry/index.json` is generated output.** Always use `scripts/prepare_registry.py` to regenerate it from monorepo sources. Manual edits will be overwritten.
 
 ## Distribution
 

@@ -1,0 +1,15 @@
+{
+  "id": "sonoff-trv-zbt",
+  "manufacturer": "SONOFF",
+  "model": "TRV-ZBT",
+  "match_rules": [
+    {
+      "id": "zha-trv-zbt",
+      "integration": "zha",
+      "predicates": {
+        "manufacturer": "SONOFF",
+        "model": "TRV-ZBT"
+      }
+    }
+  ]
+}
