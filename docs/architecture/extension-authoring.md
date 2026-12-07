@@ -47,16 +47,23 @@ Keep YAML under the flat path `blueprints/automation/sonoff/`. Keep `device_ids`
 
 ## Quirk pointer policy
 
-Managed quirks store **pointer metadata only** in `quirks/.../SOURCE.json` (upstream repo, PR, path, reviewed commit, digests). Local `quirk.py` copies are not the canonical authoring artifact.
+Managed quirks store **pointer metadata only** in `quirks/.../SOURCE.json`. Local `quirk.py` copies are not the canonical authoring artifact.
+
+**Tracking input (PR-centric):** `current_pr` + `source_path`. CI uses the GitHub PR API to resolve the live tip:
+- PR **open** → `head.repo` + `head.sha`
+- PR **merged** → base repository default branch tip for `source_path`
+- PR **closed unmerged** / unreadable → `unavailable` alert (no metadata mutation)
+
+**Published pin (for Hub install):** approved `head_repository` + `source_commit` + digests remain in `SOURCE.json` and are copied into the catalog. Hub installs from that immutable raw URL; it does not call the PR API at runtime. `head_repository` is therefore a **resolved publish field**, not something maintainers must rediscover by hand when approving a candidate.
 
 CI (`.github/workflows/quirk-monitor.yml`) periodically and on demand:
 
-1. Resolves current upstream script bytes for each pointer
-2. Compares SHA-256 to the approved digest
-3. Opens a reviewable candidate / alert when bytes change or the source is unavailable
+1. Resolves live tip via PR API and fetches script bytes
+2. Compares SHA-256 (and tip commit) to the approved pin
+3. Opens a reviewable candidate (with `proposed` pin fields) / alert when changed or unavailable
 4. **Never** mutates approved release metadata or publishes on its own
 
-**Manual approval is required before publication.** A CI candidate must be reviewed and explicitly approved by a maintainer (update `SOURCE.json`, regenerate catalog, publish) before Hub clients see the new quirk revision. Unapproved candidates leave production `registry/index.json` on the last approved quirk metadata.
+**Manual approval is required before publication.** A CI candidate must be reviewed and explicitly approved by a maintainer (apply `proposed` into `SOURCE.json`, regenerate catalog, publish) before Hub clients see the new quirk revision. Unapproved candidates leave production `registry/index.json` on the last approved quirk metadata.
 
 ## Authoring contracts
 
