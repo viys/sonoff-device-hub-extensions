@@ -46,25 +46,25 @@ Keep YAML under the flat path `blueprints/automation/sonoff/`. Keep each stem li
 
 Blueprints are **repo-path based**: catalog stores only stems; Hub fetches `blueprints/automation/sonoff/{stem}.yaml` via `extensions_repository` + `extensions_ref` and hashes live bytes for install/update. No SemVer, no GitHub Release assets, no per-blueprint digest in the catalog.
 
-## Quirk pointer policy
+## Quirk policy (vendored script + upstream match CLI)
 
-Managed quirks store **pointer metadata only** in `quirks/.../SOURCE.json`. Local `quirk.py` copies are not the canonical authoring artifact.
+**Authority for Hub install/update:** `quirks/<publisher>/<id>/quirk.py` in this monorepo. Hub fetches that path via `extensions_repository` + `extensions_ref` and uses the **content SHA-256** as the installed version (same model as blueprints). Upstream PR tips are never downloaded by Hub at runtime.
 
-**Tracking input (PR-centric):** `current_pr` + `source_path`. CI uses the GitHub PR API to resolve the live tip:
-- PR **open** → `head.repo` + `head.sha`
-- PR **merged** → base repository default branch tip for `source_path`
-- PR **closed unmerged** / unreadable → `unavailable` alert (no metadata mutation)
+**SOURCE.json** is CLI/docs metadata only. `upstream` is mutually exclusive:
 
-**Published pin (for Hub install):** approved `head_repository` + `source_commit` + digests remain in `SOURCE.json` and are copied into the catalog. Hub installs from that immutable raw URL; it does not call the PR API at runtime. `head_repository` is therefore a **resolved publish field**, not something maintainers must rediscover by hand when approving a candidate.
+- Open PR: `{ "repository", "pr", "path" }` → compare to `refs/pull/<pr>/head/<path>`
+- Merged: `{ "repository", "ref", "path" }` → compare to `<ref>/<path>` (e.g. `master`)
 
-CI (`.github/workflows/quirk-monitor.yml`) periodically and on demand:
+Do not set both `pr` and `ref`.
 
-1. Resolves live tip via PR API and fetches script bytes
-2. Compares SHA-256 (and tip commit) to the approved pin
-3. Opens a reviewable candidate (with `proposed` pin fields) / alert when changed or unavailable
-4. **Never** mutates approved release metadata or publishes on its own
+**Maintainer update flow:**
 
-**Manual approval is required before publication.** A CI candidate must be reviewed and explicitly approved by a maintainer (apply `proposed` into `SOURCE.json`, regenerate catalog, publish) before Hub clients see the new quirk revision. Unapproved candidates leave production `registry/index.json` on the last approved quirk metadata.
+1. Copy upstream bytes into `quirk.py`
+2. Keep `SOURCE.json` `upstream` in sync (switch `pr` → `ref` after merge)
+3. Run `python scripts/check_quirk_pr_match.py` (must exit 0)
+4. Commit and push; users see Hub **Update** when the live `quirk.py` digest differs from their journal
+
+CI (`.github/workflows/quirk-monitor.yml`) runs the same CLI on quirk path changes, PRs, schedule, and `workflow_dispatch`. Mismatch fails the job; it does not open candidate issues or mutate catalog metadata.
 
 ## Authoring contracts
 
@@ -72,7 +72,8 @@ CI (`.github/workflows/quirk-monitor.yml`) periodically and on demand:
 |---|---|
 | Publisher metadata | Stable namespace and ownership/provenance |
 | Device metadata | Display identity, match rules, blueprint stems, quirk dirs |
-| Quirk SOURCE.json | Approved PR pin (commit, digests); fetched by Hub from quirk path |
+| Quirk `quirk.py` | Vendored script Hub installs; content SHA is version |
+| Quirk SOURCE.json | Upstream locator for CLI match only |
 | Catalog snapshot | Monotonic revision + devices[] only |
 | Revocation | Exact affected version or digest, reason, timestamp |
 

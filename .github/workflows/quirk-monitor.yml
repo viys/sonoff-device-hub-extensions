@@ -1,86 +1,37 @@
-name: Quirk PR Monitor
+name: Quirk upstream match
+
+# Replaces the old pointer-monitor / candidate-issue flow.
+# Vendored quirks/**/quirk.py must match SOURCE.json upstream (PR tip or branch).
 
 on:
+  push:
+    paths:
+      - "quirks/**"
+      - "scripts/check_quirk_pr_match.py"
+      - ".github/workflows/quirk-monitor.yml"
+  pull_request:
+    paths:
+      - "quirks/**"
+      - "scripts/check_quirk_pr_match.py"
+      - ".github/workflows/quirk-monitor.yml"
+  workflow_dispatch:
   schedule:
-    - cron: '0 8 * * *'  # Daily at 08:00 UTC
-  workflow_dispatch:       # Manual trigger
+    - cron: "0 8 * * *"
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
-  check-quirk-updates:
+  match:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
 
-      - name: Check quirk pointer updates
-        id: check
+      - name: Compare vendored quirk.py to upstream
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set +e
-          python scripts/check_quirk_updates.py > quirk-status.json
-          code=$?
-          set -e
-          cat quirk-status.json
-          python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          d = json.load(open("quirk-status.json", encoding="utf-8"))
-          print(f"status={d.get('candidates', 0)}")
-          print(f"unavailable={d.get('unavailable', 0)}")
-          PY
-          exit $code
-
-      - name: Create candidate issue
-        if: always() && steps.check.outputs.status != '0' && steps.check.outputs.status != ''
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const status = JSON.parse(fs.readFileSync('quirk-status.json', 'utf8'));
-            const candidates = (status.pointers || []).filter(p => p.status === 'candidate');
-            if (!candidates.length) return;
-            const body = candidates.map(c => {
-              const p = c.proposed || {};
-              return [
-                `### ${c.extension_id}`,
-                `- PR: ${c.pr ? `${c.pr.repository}#${c.pr.number}` : 'n/a'} (${c.pr_state || 'unknown'}, tracking=${c.tracking || 'n/a'})`,
-                `- Approved: \`${c.approved_sha256}\` @ \`${c.approved_commit}\``,
-                `- Current: \`${c.current_sha256}\` @ \`${c.current_commit}\``,
-                `- Proposed head: \`${p.head_repository || c.current_head_repository || ''}\``,
-                `- ${c.message}`,
-              ].join('\n');
-            }).join('\n\n');
-            await github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title: `[Quirk Monitor] ${candidates.length} update candidate(s) detected`,
-              body: `Quirk PR monitor resolved live tip via GitHub PR API and detected changes.\n\n${body}\n\n**Action required:** Review \`proposed\` fields, update \`SOURCE.json\`, regenerate catalog, then publish.`,
-              labels: ['quirk-candidate']
-            });
-
-      - name: Alert on unavailable sources
-        if: always() && steps.check.outputs.unavailable != '0' && steps.check.outputs.unavailable != ''
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const status = JSON.parse(fs.readFileSync('quirk-status.json', 'utf8'));
-            const unavailable = (status.pointers || []).filter(p => p.status === 'unavailable');
-            if (!unavailable.length) return;
-            const body = unavailable.map(u =>
-              `### ${u.extension_id}\n- PR: ${u.pr ? `${u.pr.repository}#${u.pr.number}` : 'n/a'}\n- Error: ${u.error}`
-            ).join('\n\n');
-            await github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title: `[Quirk Monitor] ${unavailable.length} source(s) unavailable`,
-              body: `Quirk PR monitor could not resolve or fetch upstream sources.\n\n${body}\n\n**No metadata was mutated.** Investigate PR/source availability.`,
-              labels: ['quirk-alert']
-            });
+        run: python scripts/check_quirk_pr_match.py

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+# Keep in sync with Hub ``DEFAULT_EXTENSIONS_REPOSITORY`` when regenerating fixtures.
 REPO = "https://github.com/viys/sonoff-device-hub-extensions"
 EXTENSION = "test-sonoff.c1-automation"
 
