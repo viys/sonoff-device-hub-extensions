@@ -1,50 +1,29 @@
 # SONOFF Device Hub Extensions
 
-Maintained SONOFF device extensions and the curated registry for SONOFF Device Hub.
+This repository contains the Home Assistant Blueprints, ZHA Quirks, Dashboard card records, and device catalog used by [SONOFF Device Hub](https://github.com/viys/sonoff-device-hub). Hub uses the catalog to show compatible extensions on each SONOFF device page.
 
-This is the monorepo for maintained SONOFF device extensions and the curated registry consumed by [SONOFF Device Hub](https://github.com/viys/sonoff-device-hub). The application is distributed separately.
+## Blueprints
 
-## Repository layout
+Blueprints are Home Assistant automation templates. Browse the YAML here, or select a compatible device in Hub to open the import flow.
 
-```text
-blueprints/                        # Blueprint sources (flat SONOFF automation path)
-  automation/sonoff/*.yaml         # One YAML per curated blueprint
-  tests/test_<stem>.py             # One-to-one dedicated test per stem
-quirks/                            # ZHA quirk source and upstream metadata
-  sonoff/<quirk-id>/SOURCE.json    # Stable extension ID and upstream source location
-  sonoff/<quirk-id>/quirk.py        # Vendored quirk source
-devices/                           # Device matching metadata (one JSON per model)
-registry/                          # Generated-only output — do NOT hand-edit
-  index.json                       # Produced by scripts/generate_manifests.py
-scripts/                           # Catalog generation and validation tools
-docs/                              # Developer and user documentation
-```
+- [Sync Average Temperature to SONOFF Thermostatic Devices](blueprints/automation/sonoff/remote_temperature_average_link_sonoff_thermostatic.yaml)
+- [Sync Remote Sensor to SNZB-02DR2](blueprints/automation/sonoff/remote_source_link_snzb02dr2.yaml)
+- [Link Door and Window Sensors to TP-WGZBA](blueprints/automation/sonoff/door_window_link_tp_wgzba.yaml)
+- [Link TP-WGZBA Target Temperature to TRVs](blueprints/automation/sonoff/trv_target_temperature_link_tp_wgzba.yaml)
 
-> **`registry/index.json` is generated output.** Assemble with `scripts/generate_manifests.py`, then validate via `scripts/prepare_registry.py` / Hub schema. Manual edits will be overwritten.
->
-> **Catalog:** `registry/index.json` lists the catalog revision and device IDs. The corresponding `devices/*.json` files associate each device with Blueprint YAML paths and Quirk directories. Hub resolves those paths from its configured **extensions repository + git ref** (default `viys/sonoff-device-hub-extensions` @ `master`). Change Hub options to test another branch or fork.
->
-> **Quirk checks:** [Quirk upstream match](.github/workflows/quirk-monitor.yml) compares each vendored `quirk.py` against the upstream source referenced by `SOURCE.json`. Quirk changes require maintainer approval before publication.
+## ZHA Quirks and device catalog
 
-## Distribution
+- [Quirk sources](quirks/sonoff/) contain the custom Python scripts used by ZHA. Each script has a `SOURCE.json` record identifying its upstream source. [GitHub Actions compares the scripts with upstream](.github/workflows/quirk-monitor.yml).
+- [Device records](devices/) define model matching and reference applicable extensions. Hub reads the [generated catalog index](registry/index.json) to find these records.
 
-Extensions will have independent versions and release artifacts. The application will refresh the remote catalog at runtime, so new compatible extensions and catalog updates do not require an application release. Catalog publication must follow artifact availability and validation.
+## Dashboard cards
 
-## Contributions
-
-Contributions for SONOFF devices may be reviewed by maintainers; preserve source ownership and licensing. No public extension marketplace or custom repository intake is planned.
+[TRV-ZBL Weekly Schedule](dashboard/upstream/trv-schedule-card.json) is the first curated upstream card for Zigbee2MQTT.
 
 ## Development
 
-See [AGENTS.md](AGENTS.md) for development conventions.
+See [AGENTS.md](AGENTS.md) for layout, catalog commands, and contributor conventions. Blueprint tests: install PyYAML and Jinja2, then `python -B -m unittest discover -s tests` from `blueprints/`. Dashboard tests: `python -B -m unittest discover -s dashboard/tests` from the repository root.
 
-- From `blueprints/`, run `python -B -m unittest discover -s tests` with PyYAML and Jinja2 installed.
-- From the repository root, run `python -B scripts/prepare_registry.py registry/index.json` with the Hub checkout beside this repository and `jsonschema` installed.
+## License
 
-## License and affiliation
-
-See [LICENSE](LICENSE). Third-party artifacts retain their respective licenses. Brand usage and official affiliation remain subject to confirmation.
-
-## SONOFF product boundary (ADR-011)
-
-SONOFF-only product. Curated extensions target supported SONOFF devices; other brands may participate as linked automation sources but are not independent supported products. Keep core modular and data-driven. Public extension intake, cross-brand marketplace, custom sources and general SDK are outside the product target; any change needs explicit owner decision.
+[Apache License 2.0](LICENSE). Third-party code retains its original license.

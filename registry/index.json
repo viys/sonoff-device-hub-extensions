@@ -1,5 +1,6 @@
 {
-  "revision": 4,
+  "schema_version": 4,
+  "revision": 6,
   "devices": [
     "snzb-02dr2",
     "snzb-02ul",

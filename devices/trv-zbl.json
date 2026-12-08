@@ -18,5 +18,8 @@
   ],
   "quirks": [
     "sonoff/trvzbl"
+  ],
+  "dashboard": [
+    "upstream/trv-schedule-card"
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "id": "trv-schedule-card",
+  "title": "TRV-ZBL Weekly Schedule",
+  "author": "Ingo Fischer",
+  "license": "MIT",
+  "repository": "ifi-smarthome/trv-schedule-card",
+  "integrations": ["mqtt"],
+  "releases": [
+    {
+      "tag": "v1.0.0",
+      "sha256": "f9d32c05615251379cbf2a03694d17f98e7bdeffc2941a72cf121c0a302725ee"
+    }
+  ]
+}

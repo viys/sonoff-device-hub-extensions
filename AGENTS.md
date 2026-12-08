@@ -2,17 +2,54 @@
 
 ## Repository
 
-- This repository owns SONOFF Blueprint YAML in `blueprints/`, vendored Quirks and their `SOURCE.json` in `quirks/`, device metadata in `devices/`, and the generated index in `registry/`. The [Hub](https://github.com/viys/sonoff-device-hub) owns the integration, catalog client, and shared schema.
-- Use the current source, device records, and tests to verify behavior and compatibility. Keep the README focused on the current layout, usage, and validation commands.
+- Owns Blueprints (`blueprints/`), Quirks (`quirks/`), Dashboard cards (`dashboard/`), devices (`devices/`), and generated `registry/index.json`. Hub owns the integration, catalog client, and shared schema.
+- Keep README current for layout, usage, and validation commands.
+
+## Layout
+
+```text
+blueprints/automation/sonoff/*.yaml + tests/test_<stem>.py
+quirks/sonoff/<id>/{SOURCE.json,quirk.py}
+dashboard/upstream/<id>.json | dashboard/local/<id>/{card.json,<tag>/*.js} + tests/
+devices/*.json → registry/index.json (device IDs only)
+scripts/{generate_manifests,prepare_registry,check_quirk_pr_match}.py
+```
+
+Device `blueprints` / `quirks` / `dashboard` are paths. Hub expands `upstream|local/<card-id>`. Cards declare integrations; MQTT matches `model_id`, ZHA matches `model`.
+
+## Dashboard cards
+
+- Upstream review JSON in `dashboard/upstream/`. Local cards: `card.json` + `dashboard/local/<id>/<tag>/<asset>`.
+- Device refs: `upstream/<id>` or `local/<id>`. Override HA element with `element` when needed.
+- Release forms: GitHub Release (`repository` + `tag`/`sha256`); git pin (`repository`/`branch` + `commit`/`sha256`); local (omit `repository`, `tag`/`sha256` + file on disk). Mark pulled releases `withdrawn: true`.
+
+## Blueprints
+
+Store curated automation YAML under `blueprints/automation/sonoff/`. Add the relative `.yaml` path to each applicable device's `blueprints` array. Keep one dedicated test per stem under `blueprints/tests/`.
+
+## Quirks
+
+- Hub installs `quirks/<publisher>/<id>/quirk.py` by content SHA-256. Never fetch upstream PR tips at runtime.
+- `SOURCE.json` upstream is either `{repository,pr,path}` or `{repository,ref,path}` — not both.
+- Update: copy upstream → sync SOURCE → `python scripts/check_quirk_pr_match.py` → commit. CI: `quirk-monitor.yml`.
+
+## Catalog
+
+From Extensions root (Hub checkout beside this repo; needs `jsonschema`):
+
+```sh
+python scripts/generate_manifests.py --revision <N> --output registry/index.json
+python scripts/prepare_registry.py registry/index.json
+```
+
+Bump revision on content changes. Optional `--previous <resolved.json>` rejects identity edits / withdrawal reversals. Dashboard tests: `python -B -m unittest discover -s dashboard/tests`.
 
 ## Changes
 
-- Make the smallest change that addresses the root cause. Reuse existing code before adding helpers. Document new functions and comment important steps inline. Check applicable timing, state transitions, concurrency, and timeouts.
-- Preserve source attribution and licenses. Keep each vendored Quirk with its source record and check it against the designated upstream source. Validate device references and regenerate the index with the repository tools when catalog inputs change.
-- Get explicit approval for a release, a production catalog change, a destructive operation, or a write to a real device.
+- Smallest fix; reuse before adding helpers; comment important steps. Preserve licenses and Quirk provenance.
+- Explicit approval for releases, production catalog changes, destructive ops, or real-device writes.
 
 ## Tests and CI
 
-- Name tests, fixtures, and runners by behavior. Match each Blueprint test name to its YAML filename stem. Use names such as `test_catalog_references.py` and `test_quirk_upstream_match.py` for repository checks.
-- When reorganizing tests, preserve feature and regression coverage. Update imports, fixture paths, test discovery, and CI commands together. Remove checks that only exercise retired behavior or an absent publishing workflow after verifying what they cover.
-- Reuse a single set of checks for push, pull request, and manual runs. Keep the Quirk upstream comparison and use read-only permissions for normal CI. Run the relevant checks with `gh workflow run` and verify the result with `gh run watch --exit-status` or `gh pr checks --watch`. Report what passed and what remains unverified.
+- Name tests by behavior; Blueprint tests match YAML stems. Keep coverage when moving tests; update discovery/CI together.
+- One check set for push/PR/manual. Quirk compare stays read-only. Use `gh workflow run` / `gh run watch --exit-status` / `gh pr checks --watch`; report what passed vs unverified.
