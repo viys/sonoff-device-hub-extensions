@@ -1,0 +1,10 @@
+{
+  "id": "tp-wgzba-schedule-card",
+  "title": "TP-WGZBA Weekly Schedule",
+  "author": "SONOFF",
+  "license": "MIT",
+  "integrations": [
+    "zha"
+  ],
+  "version": "1.0.0"
+}
