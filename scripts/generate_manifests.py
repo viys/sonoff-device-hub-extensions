@@ -144,7 +144,7 @@ def main() -> int:
         return 1
 
     manifest = {
-        "schema_version": 4,
+        "schema_version": 1,
         "revision": args.revision,
         "devices": device_ids,
     }

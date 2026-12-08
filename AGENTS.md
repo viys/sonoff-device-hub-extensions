@@ -19,9 +19,10 @@ Device `blueprints` / `quirks` / `dashboard` are paths. Hub expands `upstream|lo
 
 ## Dashboard cards
 
-- Upstream review JSON in `dashboard/upstream/`. Local cards: `card.json` + `dashboard/local/<id>/<tag>/<asset>`.
-- Device refs: `upstream/<id>` or `local/<id>`. Override HA element with `element` when needed.
-- Release forms: GitHub Release (`repository` + `tag`/`sha256`); git pin (`repository`/`branch` + `commit`/`sha256`); local (omit `repository`, `tag`/`sha256` + file on disk). Mark pulled releases `withdrawn: true`.
+- Upstream identity JSON in `dashboard/upstream/<id>.json` (`repository` required). Hub follows that repo’s **latest GitHub Release** asset at install time; do **not** pin `tag`/`sha256` in the catalog.
+- Local tip modules: `dashboard/local/<id>/card.json` (no `repository`) + `dashboard/local/<id>/<asset>.js` (default asset `{id}.js`). Hub fetches from the configured Extensions ref; digests are computed on download.
+- Device refs: `upstream/<id>` or `local/<id>`. Optional `element` / `asset`. Rare blocklists: `blocked_tags` / `blocked_sha256`.
+- Upstream contributors must publish a GitHub Release with the JS asset. Branch+commit distribution is not supported.
 
 ## Blueprints
 
@@ -42,7 +43,7 @@ python scripts/generate_manifests.py --revision <N> --output registry/index.json
 python scripts/prepare_registry.py registry/index.json
 ```
 
-Bump revision on content changes. Optional `--previous <resolved.json>` rejects identity edits / withdrawal reversals. Dashboard tests: `python -B -m unittest discover -s dashboard/tests`.
+Pre-release: keep or reuse revision `1` when rewriting catalog content in place. After first public publish, bump revision on content changes. Optional `--previous <resolved.json>` rejects identity edits / withdrawal reversals. Dashboard tests: `python -B -m unittest discover -s dashboard/tests`.
 
 ## Changes
 

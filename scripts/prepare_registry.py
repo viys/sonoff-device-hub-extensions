@@ -1,7 +1,6 @@
 """Validate a generated index and its device bindings against the Hub schema."""
 
 import argparse
-from hashlib import sha256
 import json
 import sys
 from pathlib import Path
@@ -9,7 +8,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HUB_SCHEMA = (
-    REPO_ROOT.parent / "sonoff-device-hub" / "custom_components" / "sonoff_device_hub" / "registry-v4.schema.json"
+    REPO_ROOT.parent / "sonoff-device-hub" / "custom_components" / "sonoff_device_hub" / "registry-v1.schema.json"
 )
 
 
@@ -21,20 +20,15 @@ def card_file(ref: str) -> Path:
     return REPO_ROOT / "dashboard" / "local" / card_id / "card.json"
 
 
-def validate_local_cards(data: dict, directory: Path, limit: int) -> None:
-    """Verify that all retained local versions match their approved digest."""
+def validate_local_cards(data: dict, directory: Path) -> None:
+    """Ensure each local card has a tip module next to card.json (no tag/sha pins)."""
     for card in data["dashboard"]:
         if "repository" in card:
             continue
-        for release in card["releases"]:
-            if release.get("withdrawn"):
-                continue
-            asset = card.get("asset", f"{card['id']}.js")
-            path = directory / card["id"] / release["tag"] / asset
-            with path.open("rb") as stream:
-                content = stream.read(limit + 1)
-            if not 0 < len(content) <= limit or sha256(content).hexdigest() != release["sha256"]:
-                raise ValueError("card_digest_mismatch")
+        asset = card.get("asset", f"{card['id']}.js")
+        path = directory / card["id"] / asset
+        if not path.is_file() or path.stat().st_size <= 0:
+            raise ValueError(f"missing local card asset: {card['id']}/{asset}")
 
 
 def main() -> int:
@@ -50,7 +44,7 @@ def main() -> int:
         load_card_validator, load_device_validator, load_index_validator, load_resolved_validator,
         validate_card, validate_card_history, validate_device, validate_index, validate_resolved,
     )
-    from registry_schema import MAX_BODY, card_id_from_ref
+    from registry_schema import card_id_from_ref
 
     try:
         raw = args.manifest.read_bytes()
@@ -78,7 +72,7 @@ def main() -> int:
             {**data, "devices": devices, "dashboard": cards},
             load_resolved_validator(args.schema),
         )
-        validate_local_cards(resolved, REPO_ROOT / "dashboard" / "local", MAX_BODY)
+        validate_local_cards(resolved, REPO_ROOT / "dashboard" / "local")
         if args.previous:
             previous = json.loads(args.previous.read_text(encoding="utf-8"))
             validate_card_history(validate_resolved(previous, load_resolved_validator(args.schema)), resolved)

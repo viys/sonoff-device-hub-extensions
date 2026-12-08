@@ -27,5 +27,8 @@
   ],
   "quirks": [
     "sonoff/tp_wgzba"
+  ],
+  "dashboard": [
+    "local/tp-wgzba-schedule-card"
   ]
 }
