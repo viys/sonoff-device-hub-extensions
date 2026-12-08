@@ -22,5 +22,8 @@
   ],
   "blueprints": [
     "automation/sonoff/remote_source_link_snzb02dr2.yaml"
+  ],
+  "quirks": [
+    "sonoff/snzb02dr2"
   ]
 }
