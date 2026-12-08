@@ -1,0 +1,8 @@
+{
+  "extension_id": "sonoff.snzb02dr2",
+  "upstream": {
+    "repository": "https://github.com/zigpy/zha-device-handlers",
+    "pr": 5271,
+    "path": "zhaquirks/sonoff/snzb02dr2.py"
+  }
+}

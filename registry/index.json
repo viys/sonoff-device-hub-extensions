@@ -1,7 +1,8 @@
 {
-  "revision": 3,
+  "revision": 4,
   "devices": [
     "snzb-02dr2",
+    "snzb-02ul",
     "tp-wgzba",
     "trv-zbl",
     "trv-zbt",
