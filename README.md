@@ -14,7 +14,7 @@ Blueprints are Home Assistant automation templates. Browse the YAML here, or sel
 ## ZHA Quirks and device catalog
 
 - [Quirk sources](quirks/sonoff/) contain the custom Python scripts used by ZHA. Each script has a `SOURCE.json` record identifying its upstream source. [GitHub Actions compares the scripts with upstream](.github/workflows/quirk-monitor.yml).
-- [Device records](devices/) define model matching and reference applicable extensions. Hub reads the [generated catalog index](registry/index.json) to find these records.
+- [Device records](devices/) define model matching and reference applicable extensions. Hub reads the [catalog index](registry/index.json) for device IDs and version maps. Update Quirk versions under `quirks` by directory path when the installable script changes.
 
 ## Dashboard cards
 

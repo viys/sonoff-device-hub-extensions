@@ -1,9 +1,7 @@
 """Generate slim catalog index from devices/*.json.
 
-Emits the catalog revision, device IDs, and SemVer maps for blueprints and
-quirks. Device blueprints are paths under blueprints/; quirk paths are dirs
-under quirks/. Dashboard cards are path refs on each device; full records
-(including local card version) stay under dashboard/.
+Emits the catalog revision, device IDs, and the Blueprint SemVer map.
+Preserves the Quirk versions maintained in registry/index.json.
 
 Usage:
     python scripts/generate_manifests.py --revision N --output registry/index.json
@@ -20,6 +18,7 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+INDEX_PATH = REPO_ROOT / "registry" / "index.json"
 QUIRKS_ROOT = REPO_ROOT / "quirks"
 BLUEPRINTS_ROOT = REPO_ROOT / "blueprints"
 DASHBOARD_ROOT = REPO_ROOT / "dashboard"
@@ -93,28 +92,29 @@ def blueprint_version(relative: str) -> tuple[str, str]:
     return Path(relative).stem, version
 
 
-def quirk_record(quirk_dir: str) -> tuple[str, str, str]:
-    """Return (extension_id, path, SemVer) from SOURCE.json."""
+def quirk_record(quirk_dir: str) -> str:
+    """Verify SOURCE.json provenance matches the device path and return its ID."""
     source_path = QUIRKS_ROOT / quirk_dir / "SOURCE.json"
     source = json.loads(source_path.read_text(encoding="utf-8"))
-    extension_id = source.get("extension_id")
-    version = source.get("version")
-    if not isinstance(extension_id, str) or not _EXTENSION_ID.fullmatch(extension_id):
+    extension_id = source.get("extension_id") if isinstance(source, dict) else None
+    # Version belongs to the registry, while SOURCE.json tracks upstream provenance.
+    expected = quirk_dir.replace("/", ".").replace("_", "-")
+    if not _EXTENSION_ID.fullmatch(expected) or extension_id != expected:
         raise ValueError(f"quirk {quirk_dir}: invalid extension_id")
-    if not isinstance(version, str) or not _SEMVER.fullmatch(version):
-        raise ValueError(f"quirk {quirk_dir}: missing SemVer version")
-    return extension_id, quirk_dir, version
+    if "version" in source:
+        raise ValueError(f"quirk {quirk_dir}: version belongs in registry/index.json")
+    return extension_id
 
 
-def load_catalog_parts() -> tuple[list[str], dict[str, dict], dict[str, dict]]:
-    """Validate authoring files and return devices plus blueprint/quirk version maps."""
+def load_catalog_parts(quirk_versions: dict[str, str]) -> tuple[list[str], dict[str, dict]]:
+    """Validate authoring files and index Quirk versions against device references."""
     devices_dir = REPO_ROOT / "devices"
     device_ids: list[str] = []
     seen_blueprints: set[str] = set()
     seen_quirks: set[str] = set()
     seen_cards: set[str] = set()
     blueprints: dict[str, dict] = {}
-    quirks: dict[str, dict] = {}
+    quirk_paths_by_id: dict[str, str] = {}
 
     for path in sorted(devices_dir.glob("*.json")):
         raw = json.loads(path.read_text(encoding="utf-8"))
@@ -150,11 +150,11 @@ def load_catalog_parts() -> tuple[list[str], dict[str, dict], dict[str, dict]]:
                 raise ValueError(f"device {device_id}: invalid quirk path {quirk_dir!r}")
             if not (QUIRKS_ROOT / normalized / "SOURCE.json").is_file():
                 raise ValueError(f"device {device_id}: missing SOURCE.json for {normalized}")
-            extension_id, path_value, version = quirk_record(normalized)
-            existing = quirks.get(extension_id)
-            if existing is not None and (existing["path"] != path_value or existing["version"] != version):
-                raise ValueError(f"quirk {extension_id} has conflicting path/version entries")
-            quirks[extension_id] = {"path": path_value, "version": version}
+            extension_id = quirk_record(normalized)
+            existing = quirk_paths_by_id.get(extension_id)
+            if existing is not None and existing != normalized:
+                raise ValueError(f"quirk {extension_id} has conflicting paths")
+            quirk_paths_by_id[extension_id] = normalized
             seen_quirks.add(normalized)
 
         for ref in dashboard:
@@ -184,6 +184,8 @@ def load_catalog_parts() -> tuple[list[str], dict[str, dict], dict[str, dict]]:
             orphan_quirks.append(rel)
     if orphan_quirks:
         raise ValueError("quirk SOURCE.json not referenced by any device: " + ", ".join(orphan_quirks))
+    if quirk_versions.keys() != seen_quirks:
+        raise ValueError("registry/index.json Quirk versions must match the device Quirk paths")
 
     authored = {
         f"upstream/{card['id']}" if "repository" in card else f"local/{card['id']}"
@@ -193,7 +195,7 @@ def load_catalog_parts() -> tuple[list[str], dict[str, dict], dict[str, dict]]:
     if orphan_cards:
         raise ValueError("dashboard card not referenced by any device: " + ", ".join(orphan_cards))
 
-    return device_ids, blueprints, quirks
+    return device_ids, blueprints
 
 
 def main() -> int:
@@ -203,7 +205,14 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        device_ids, blueprints, quirks = load_catalog_parts()
+        # Keep manually maintained Quirk versions when regenerating either output path.
+        quirks = json.loads(INDEX_PATH.read_bytes())["quirks"]
+        if not isinstance(quirks, dict) or any(
+            not isinstance(version, str) or not _SEMVER.fullmatch(version)
+            for version in quirks.values()
+        ):
+            raise ValueError("registry/index.json requires Quirk SemVer strings by directory path")
+        device_ids, blueprints = load_catalog_parts(quirks)
     except (ValueError, OSError, KeyError, yaml.YAMLError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
@@ -212,13 +221,15 @@ def main() -> int:
         "schema_version": 1,
         "revision": args.revision,
         "devices": device_ids,
-        "blueprints": dict(sorted(blueprints.items())),
+        "blueprints": dict(sorted(
+            (entry["path"], entry["version"]) for entry in blueprints.values()
+        )),
         "quirks": dict(sorted(quirks.items())),
     }
     args.output.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(
         f"Generated catalog revision {args.revision} with {len(device_ids)} devices, "
-        f"{len(blueprints)} blueprints, {len(quirks)} quirks"
+        f"{len(blueprints)} blueprints"
     )
     return 0
 

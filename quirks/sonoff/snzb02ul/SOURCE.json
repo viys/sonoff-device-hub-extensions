@@ -1,6 +1,5 @@
 {
   "extension_id": "sonoff.snzb02ul",
-  "version": "1.0.0",
   "upstream": {
     "repository": "https://github.com/zigpy/zha-device-handlers",
     "pr": 5340,

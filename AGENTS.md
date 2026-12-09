@@ -2,7 +2,7 @@
 
 ## Repository
 
-- Owns Blueprints (`blueprints/`), Quirks (`quirks/`), Dashboard cards (`dashboard/`), devices (`devices/`), and generated `registry/index.json`. Hub owns the integration, catalog client, and shared schema.
+- Owns Blueprints (`blueprints/`), Quirks (`quirks/`), Dashboard cards (`dashboard/`), devices (`devices/`), and `registry/index.json`. Hub owns the integration, catalog client, and shared schema.
 - Keep README current for layout, usage, and validation commands.
 
 ## Layout
@@ -11,7 +11,7 @@
 blueprints/automation/sonoff/*.yaml + tests/test_<stem>.py
 quirks/sonoff/<id>/{SOURCE.json,quirk.py}
 dashboard/upstream/<id>.json | dashboard/local/<id>/{card.json,<tag>/*.js} + tests/
-devices/*.json → registry/index.json (device IDs only)
+devices/*.json → registry/index.json (device IDs and extension versions)
 scripts/{generate_manifests,prepare_registry,check_quirk_pr_match}.py
 ```
 
@@ -32,7 +32,7 @@ Store curated automation YAML under `blueprints/automation/sonoff/`. Add the rel
 
 - Hub installs `quirks/<publisher>/<id>/quirk.py` by content SHA-256. Never fetch upstream PR tips at runtime.
 - `SOURCE.json` upstream is either `{repository,pr,path}` or `{repository,ref,path}` — not both.
-- Update: copy upstream → sync SOURCE → `python scripts/check_quirk_pr_match.py` → commit. CI: `quirk-monitor.yml`.
+- Update: copy upstream, sync SOURCE, and bump the directory's version in `registry/index.json` under `quirks`. Run `python scripts/check_quirk_pr_match.py` before committing. CI: `quirk-monitor.yml`.
 
 ## Catalog
 
@@ -42,6 +42,8 @@ From Extensions root (Hub checkout beside this repo; needs `jsonschema`):
 python scripts/generate_manifests.py --revision <N> --output registry/index.json
 python scripts/prepare_registry.py registry/index.json
 ```
+
+The generator preserves the Quirk versions maintained in the checked-in index.
 
 Pre-release: keep or reuse revision `1` when rewriting catalog content in place. After first public publish, bump revision on content changes. Optional `--previous <resolved.json>` rejects identity edits / withdrawal reversals. Dashboard tests: `python -B -m unittest discover -s dashboard/tests`.
 
