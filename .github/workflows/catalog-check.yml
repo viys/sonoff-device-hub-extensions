@@ -1,0 +1,37 @@
+name: Check catalog contract
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      hub_ref:
+        description: Hub ref containing the canonical catalog contract
+        default: master
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: viys/sonoff-device-hub
+          ref: ${{ inputs.hub_ref || 'master' }}
+          path: hub-contract
+          persist-credentials: false
+      - name: Compare vendored contract with Hub
+        run: |
+          for file in catalog-v2.schema.json catalog_contract.py; do
+            cmp "scripts/$file" "hub-contract/custom_components/sonoff_device_hub/$file"
+          done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install PyYAML jsonschema
+      - run: python -m unittest discover -s scripts/tests

@@ -1,3 +1,4 @@
+// sonoff_version: 1.0.0
 /*
  * tp-wgzba-schedule-card.js
  * ZHA slot-editor card for SONOFF TP-WGZBA (drives quirk schedule_* entities).
@@ -9,7 +10,6 @@
  * Derived from the MIT trv-schedule-card UX; entity contract is ZHA-native.
  */
 
-const CARD_VERSION = "0.1.0";
 const MAX_SLOTS = 12;
 const T_MIN = 5;
 const T_MAX = 30;

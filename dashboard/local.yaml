@@ -1,0 +1,6 @@
+tp-wgzba-schedule-card:
+  title: TP-WGZBA Weekly Schedule
+  author: SONOFF
+  integrations:
+  - zha
+  asset: tp-wgzba-schedule-card.js

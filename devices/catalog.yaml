@@ -1,0 +1,55 @@
+snzb-02dr2:
+  model: SNZB-02DR2
+  integrations:
+  - zha
+  - mqtt
+  blueprints:
+  - automation/sonoff/remote_source_link_snzb02dr2.yaml
+  quirks:
+  - sonoff/snzb02dr2
+
+snzb-02ul:
+  model: SNZB-02UL
+  integrations:
+  - zha
+  - mqtt
+  quirks:
+  - sonoff/snzb02ul
+
+tp-wgzba:
+  model: TP-WGZBA
+  integrations:
+  - zha
+  - mqtt
+  blueprints:
+  - automation/sonoff/door_window_link_tp_wgzba.yaml
+  - automation/sonoff/trv_target_temperature_link_tp_wgzba.yaml
+  - automation/sonoff/remote_temperature_average_link_sonoff_thermostatic.yaml
+  quirks:
+  - sonoff/tp_wgzba
+  dashboard:
+  - local/tp-wgzba-schedule-card
+
+trv-zbl:
+  model: TRV-ZBL
+  blueprints:
+  - automation/sonoff/trv_target_temperature_link_tp_wgzba.yaml
+  - automation/sonoff/remote_temperature_average_link_sonoff_thermostatic.yaml
+  quirks:
+  - sonoff/trvzbl
+  dashboard:
+  - upstream/trv-schedule-card
+
+trv-zbt:
+  model: TRV-ZBT
+  blueprints:
+  - automation/sonoff/trv_target_temperature_link_tp_wgzba.yaml
+  - automation/sonoff/remote_temperature_average_link_sonoff_thermostatic.yaml
+  quirks:
+  - sonoff/trv_zbt
+
+trvzb:
+  model: TRVZB
+  blueprints:
+  - automation/sonoff/trv_target_temperature_link_tp_wgzba.yaml
+  - automation/sonoff/remote_temperature_average_link_sonoff_thermostatic.yaml
