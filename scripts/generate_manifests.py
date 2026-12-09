@@ -1,10 +1,9 @@
 """Generate slim catalog index from devices/*.json.
 
-Emits the catalog revision and device IDs. Device blueprints are paths under
-blueprints/ (e.g. automation/sonoff/foo.yaml). Quirk paths are dirs under
-quirks/ (e.g. sonoff/tp_wgzba -> SOURCE.json). Dashboard cards are path refs
-on each device (upstream/<id> or local/<id>); full records stay under
-dashboard/ and are not listed in the index.
+Emits the catalog revision, device IDs, and SemVer maps for blueprints and
+quirks. Device blueprints are paths under blueprints/; quirk paths are dirs
+under quirks/. Dashboard cards are path refs on each device; full records
+(including local card version) stay under dashboard/.
 
 Usage:
     python scripts/generate_manifests.py --revision N --output registry/index.json
@@ -18,12 +17,29 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 QUIRKS_ROOT = REPO_ROOT / "quirks"
 BLUEPRINTS_ROOT = REPO_ROOT / "blueprints"
 DASHBOARD_ROOT = REPO_ROOT / "dashboard"
 _BLUEPRINT_PATH = re.compile(r"^[a-z0-9]+(?:/[A-Za-z0-9._-]+)+\.ya?ml$")
 _CARD_REF = re.compile(r"^(upstream|local)/([a-z0-9]+(?:-[a-z0-9]+)*)$")
+_SEMVER = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
+_EXTENSION_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+class _BlueprintLoader(yaml.SafeLoader):
+    """Accept Home Assistant ``!input`` tags when reading version metadata."""
+
+
+def _ignore_input(loader: yaml.SafeLoader, node: yaml.Node) -> str:
+    if isinstance(node, yaml.ScalarNode):
+        return loader.construct_scalar(node)
+    return ""
+
+
+_BlueprintLoader.add_constructor("!input", _ignore_input)
 
 
 def card_record_path(ref: str) -> Path:
@@ -49,17 +65,52 @@ def load_dashboard_records(root: Path) -> list[dict]:
         card = json.loads(path.read_bytes())
         if card["id"] != path.parent.name or "repository" in card:
             raise ValueError(f"invalid local card record: {path.parent.name}")
+        version = card.get("version")
+        if not isinstance(version, str) or not _SEMVER.fullmatch(version):
+            raise ValueError(f"local card {card['id']} missing SemVer version")
         cards.append(card)
     return sorted(cards, key=lambda card: card["id"])
 
 
-def load_device_ids() -> list[str]:
-    """Validate authoring device files and return sorted ids for the index."""
+def blueprint_version(relative: str) -> tuple[str, str]:
+    """Return (stem, SemVer) from YAML top-level sonoff_device_hub.version."""
+    path = BLUEPRINTS_ROOT / relative
+    document = yaml.load(path.read_text(encoding="utf-8"), Loader=_BlueprintLoader)
+    if not isinstance(document, dict):
+        raise ValueError(f"blueprint {relative}: invalid YAML root")
+    hub = document.get("sonoff_device_hub")
+    if not isinstance(hub, dict) or not isinstance(hub.get("version"), str):
+        raise ValueError(f"blueprint {relative}: missing sonoff_device_hub.version")
+    version = hub["version"]
+    if not _SEMVER.fullmatch(version):
+        raise ValueError(f"blueprint {relative}: invalid SemVer {version!r}")
+    if "blueprint" not in document or not isinstance(document["blueprint"], dict):
+        raise ValueError(f"blueprint {relative}: missing blueprint metadata")
+    return Path(relative).stem, version
+
+
+def quirk_record(quirk_dir: str) -> tuple[str, str, str]:
+    """Return (extension_id, path, SemVer) from SOURCE.json."""
+    source_path = QUIRKS_ROOT / quirk_dir / "SOURCE.json"
+    source = json.loads(source_path.read_text(encoding="utf-8"))
+    extension_id = source.get("extension_id")
+    version = source.get("version")
+    if not isinstance(extension_id, str) or not _EXTENSION_ID.fullmatch(extension_id):
+        raise ValueError(f"quirk {quirk_dir}: invalid extension_id")
+    if not isinstance(version, str) or not _SEMVER.fullmatch(version):
+        raise ValueError(f"quirk {quirk_dir}: missing SemVer version")
+    return extension_id, quirk_dir, version
+
+
+def load_catalog_parts() -> tuple[list[str], dict[str, dict], dict[str, dict]]:
+    """Validate authoring files and return devices plus blueprint/quirk version maps."""
     devices_dir = REPO_ROOT / "devices"
     device_ids: list[str] = []
     seen_blueprints: set[str] = set()
     seen_quirks: set[str] = set()
     seen_cards: set[str] = set()
+    blueprints: dict[str, dict] = {}
+    quirks: dict[str, dict] = {}
 
     for path in sorted(devices_dir.glob("*.json")):
         raw = json.loads(path.read_text(encoding="utf-8"))
@@ -67,31 +118,39 @@ def load_device_ids() -> list[str]:
         if path.stem != device_id:
             raise ValueError(f"device file stem {path.name!r} must match id {device_id!r}")
 
-        blueprints = list(raw.get("blueprints") or [])
-        quirks = list(raw.get("quirks") or [])
+        blueprint_paths = list(raw.get("blueprints") or [])
+        quirk_paths = list(raw.get("quirks") or [])
         dashboard = list(raw.get("dashboard") or [])
-        if len(blueprints) != len(set(blueprints)):
+        if len(blueprint_paths) != len(set(blueprint_paths)):
             raise ValueError(f"device {device_id}: duplicate blueprint paths")
-        if len(quirks) != len(set(quirks)):
+        if len(quirk_paths) != len(set(quirk_paths)):
             raise ValueError(f"device {device_id}: duplicate quirk paths")
         if len(dashboard) != len(set(dashboard)):
             raise ValueError(f"device {device_id}: duplicate dashboard paths")
 
-        for relative in blueprints:
+        for relative in blueprint_paths:
             if not _BLUEPRINT_PATH.fullmatch(relative) or ".." in relative.split("/"):
                 raise ValueError(f"device {device_id}: invalid blueprint path {relative!r}")
-            yaml_path = BLUEPRINTS_ROOT / relative
-            if not yaml_path.is_file():
+            if not (BLUEPRINTS_ROOT / relative).is_file():
                 raise ValueError(f"device {device_id}: missing blueprint file {relative}")
+            stem, version = blueprint_version(relative)
+            existing = blueprints.get(stem)
+            if existing is not None and (existing["path"] != relative or existing["version"] != version):
+                raise ValueError(f"blueprint stem {stem} has conflicting path/version entries")
+            blueprints[stem] = {"path": relative, "version": version}
             seen_blueprints.add(relative)
 
-        for quirk_dir in quirks:
+        for quirk_dir in quirk_paths:
             normalized = str(quirk_dir).replace("\\", "/").strip("/")
             if not normalized or ".." in normalized.split("/"):
                 raise ValueError(f"device {device_id}: invalid quirk path {quirk_dir!r}")
-            source_path = QUIRKS_ROOT / normalized / "SOURCE.json"
-            if not source_path.is_file():
+            if not (QUIRKS_ROOT / normalized / "SOURCE.json").is_file():
                 raise ValueError(f"device {device_id}: missing SOURCE.json for {normalized}")
+            extension_id, path_value, version = quirk_record(normalized)
+            existing = quirks.get(extension_id)
+            if existing is not None and (existing["path"] != path_value or existing["version"] != version):
+                raise ValueError(f"quirk {extension_id} has conflicting path/version entries")
+            quirks[extension_id] = {"path": path_value, "version": version}
             seen_quirks.add(normalized)
 
         for ref in dashboard:
@@ -122,13 +181,15 @@ def load_device_ids() -> list[str]:
     if orphan_quirks:
         raise ValueError("quirk SOURCE.json not referenced by any device: " + ", ".join(orphan_quirks))
 
-    authored = {f"upstream/{card['id']}" if "repository" in card else f"local/{card['id']}"
-                for card in load_dashboard_records(DASHBOARD_ROOT)}
+    authored = {
+        f"upstream/{card['id']}" if "repository" in card else f"local/{card['id']}"
+        for card in load_dashboard_records(DASHBOARD_ROOT)
+    }
     orphan_cards = sorted(authored - seen_cards)
     if orphan_cards:
         raise ValueError("dashboard card not referenced by any device: " + ", ".join(orphan_cards))
 
-    return device_ids
+    return device_ids, blueprints, quirks
 
 
 def main() -> int:
@@ -138,8 +199,8 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        device_ids = load_device_ids()
-    except (ValueError, OSError, KeyError) as exc:
+        device_ids, blueprints, quirks = load_catalog_parts()
+    except (ValueError, OSError, KeyError, yaml.YAMLError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
@@ -147,9 +208,14 @@ def main() -> int:
         "schema_version": 1,
         "revision": args.revision,
         "devices": device_ids,
+        "blueprints": dict(sorted(blueprints.items())),
+        "quirks": dict(sorted(quirks.items())),
     }
     args.output.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Generated catalog revision {args.revision} with {len(device_ids)} device ids")
+    print(
+        f"Generated catalog revision {args.revision} with {len(device_ids)} devices, "
+        f"{len(blueprints)} blueprints, {len(quirks)} quirks"
+    )
     return 0
 
 

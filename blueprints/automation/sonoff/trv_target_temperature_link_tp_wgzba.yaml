@@ -1,3 +1,6 @@
+sonoff_device_hub:
+  version: "1.0.0"
+
 blueprint:
   name: "Link TP-WGZBA Target Temperature to TRVs"
   author: Sonoff

@@ -3,5 +3,8 @@
   "title": "TP-WGZBA Weekly Schedule",
   "author": "SONOFF",
   "license": "MIT",
-  "integrations": ["zha"]
+  "integrations": [
+    "zha"
+  ],
+  "version": "1.0.0"
 }

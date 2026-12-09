@@ -23,7 +23,7 @@ class DashboardSourcesTests(unittest.TestCase):
         for path, card in (
             (local / "card.json", {
                 "id": "local-card", "title": "Local", "author": "SONOFF",
-                "license": "MIT", "integrations": ["zha"],
+                "license": "MIT", "integrations": ["zha"], "version": "1.0.0",
             }),
             (upstream / "release-card.json", {
                 "id": "release-card", "title": "Release", "author": "Upstream",

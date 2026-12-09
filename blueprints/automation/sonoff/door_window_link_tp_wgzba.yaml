@@ -1,3 +1,6 @@
+sonoff_device_hub:
+  version: "1.0.0"
+
 blueprint:
   name: Link Door and Window Sensors to TP-WGZBA
   author: Sonoff

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "devices": [
     "snzb-02dr2",
     "snzb-02ul",
@@ -8,5 +8,45 @@
     "trv-zbl",
     "trv-zbt",
     "trvzb"
-  ]
+  ],
+  "blueprints": {
+    "door_window_link_tp_wgzba": {
+      "path": "automation/sonoff/door_window_link_tp_wgzba.yaml",
+      "version": "1.0.0"
+    },
+    "remote_source_link_snzb02dr2": {
+      "path": "automation/sonoff/remote_source_link_snzb02dr2.yaml",
+      "version": "1.0.0"
+    },
+    "remote_temperature_average_link_sonoff_thermostatic": {
+      "path": "automation/sonoff/remote_temperature_average_link_sonoff_thermostatic.yaml",
+      "version": "1.0.0"
+    },
+    "trv_target_temperature_link_tp_wgzba": {
+      "path": "automation/sonoff/trv_target_temperature_link_tp_wgzba.yaml",
+      "version": "1.0.0"
+    }
+  },
+  "quirks": {
+    "sonoff.snzb02dr2": {
+      "path": "sonoff/snzb02dr2",
+      "version": "1.0.0"
+    },
+    "sonoff.snzb02ul": {
+      "path": "sonoff/snzb02ul",
+      "version": "1.0.0"
+    },
+    "sonoff.tp-wgzba": {
+      "path": "sonoff/tp_wgzba",
+      "version": "1.0.0"
+    },
+    "sonoff.trv-zbt": {
+      "path": "sonoff/trv_zbt",
+      "version": "1.0.0"
+    },
+    "sonoff.trvzbl": {
+      "path": "sonoff/trvzbl",
+      "version": "1.0.0"
+    }
+  }
 }

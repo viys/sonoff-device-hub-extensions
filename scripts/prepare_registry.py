@@ -21,10 +21,12 @@ def card_file(ref: str) -> Path:
 
 
 def validate_local_cards(data: dict, directory: Path) -> None:
-    """Ensure each local card has a tip module next to card.json (no tag/sha pins)."""
+    """Ensure each local card has SemVer and a tip module next to card.json."""
     for card in data["dashboard"]:
         if "repository" in card:
             continue
+        if not isinstance(card.get("version"), str) or not card["version"]:
+            raise ValueError(f"local card missing version: {card['id']}")
         asset = card.get("asset", f"{card['id']}.js")
         path = directory / card["id"] / asset
         if not path.is_file() or path.stat().st_size <= 0:

@@ -1,5 +1,6 @@
 {
   "extension_id": "sonoff.trv-zbt",
+  "version": "1.0.0",
   "upstream": {
     "repository": "https://github.com/zigpy/zha-device-handlers",
     "pr": 5234,

@@ -1,3 +1,6 @@
+sonoff_device_hub:
+  version: "1.0.0"
+
 blueprint:
   name: Sync Remote Sensor to SNZB-02DR2
   author: Sonoff
