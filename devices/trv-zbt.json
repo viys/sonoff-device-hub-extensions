@@ -1,0 +1,22 @@
+{
+  "id": "trv-zbt",
+  "manufacturer": "SONOFF",
+  "model": "TRV-ZBT",
+  "match_rules": [
+    {
+      "id": "zha-trv-zbt",
+      "integration": "zha",
+      "predicates": {
+        "manufacturer": "SONOFF",
+        "model": "TRV-ZBT"
+      }
+    }
+  ],
+  "blueprints": [
+    "automation/sonoff/trv_target_temperature_link_tp_wgzba.yaml",
+    "automation/sonoff/remote_temperature_average_link_sonoff_thermostatic.yaml"
+  ],
+  "quirks": [
+    "sonoff/trv_zbt"
+  ]
+}
