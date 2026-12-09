@@ -1,5 +1,4 @@
-sonoff_device_hub:
-  version: "1.0.0"
+# sonoff_version: 1.0.0
 
 blueprint:
   name: Sync Average Temperature to SONOFF Thermostatic Devices

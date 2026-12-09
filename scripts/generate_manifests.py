@@ -27,6 +27,9 @@ _BLUEPRINT_PATH = re.compile(r"^[a-z0-9]+(?:/[A-Za-z0-9._-]+)+\.ya?ml$")
 _CARD_REF = re.compile(r"^(upstream|local)/([a-z0-9]+(?:-[a-z0-9]+)*)$")
 _SEMVER = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 _EXTENSION_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$")
+_HUB_VERSION_COMMENT = re.compile(
+    r"(?m)^#\s*sonoff_version:\s*['\"]?(\d+\.\d+\.\d+)['\"]?\s*$",
+)
 
 
 class _BlueprintLoader(yaml.SafeLoader):
@@ -73,17 +76,18 @@ def load_dashboard_records(root: Path) -> list[dict]:
 
 
 def blueprint_version(relative: str) -> tuple[str, str]:
-    """Return (stem, SemVer) from YAML top-level sonoff_device_hub.version."""
+    """Return (stem, SemVer) from ``# sonoff_version: x.y.z`` comment."""
     path = BLUEPRINTS_ROOT / relative
-    document = yaml.load(path.read_text(encoding="utf-8"), Loader=_BlueprintLoader)
-    if not isinstance(document, dict):
-        raise ValueError(f"blueprint {relative}: invalid YAML root")
-    hub = document.get("sonoff_device_hub")
-    if not isinstance(hub, dict) or not isinstance(hub.get("version"), str):
-        raise ValueError(f"blueprint {relative}: missing sonoff_device_hub.version")
-    version = hub["version"]
+    text = path.read_text(encoding="utf-8")
+    match = _HUB_VERSION_COMMENT.search(text)
+    if match is None:
+        raise ValueError(f"blueprint {relative}: missing # sonoff_version comment")
+    version = match.group(1)
     if not _SEMVER.fullmatch(version):
         raise ValueError(f"blueprint {relative}: invalid SemVer {version!r}")
+    document = yaml.load(text, Loader=_BlueprintLoader)
+    if not isinstance(document, dict):
+        raise ValueError(f"blueprint {relative}: invalid YAML root")
     if "blueprint" not in document or not isinstance(document["blueprint"], dict):
         raise ValueError(f"blueprint {relative}: missing blueprint metadata")
     return Path(relative).stem, version
