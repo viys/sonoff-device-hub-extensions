@@ -28,7 +28,7 @@ jobs:
       - name: Compare vendored contract with Hub
         run: |
           for file in catalog.schema.json catalog_contract.py; do
-            cmp "tools/catalog/$file" "hub-contract/custom_components/sonoff_device_hub/$file"
+            cmp "tools/catalog/$file" "hub-contract/custom_components/sonoff_device_hub/catalog/$file"
           done
       - uses: actions/setup-python@v5
         with:
