@@ -1,64 +1,37 @@
 # SONOFF Device Hub Extensions
 
-This repository maintains the extension files, upstream sources, and device
-matching data used by SONOFF Device Hub. The Hub integration uses the generated
-catalog to show compatible extensions and available updates in Home Assistant.
-[SONOFF Device Hub](https://github.com/viys/sonoff-device-hub)
+English · [简体中文](docs/README.zh-CN.md)
+
+This repository maintains the device matching rules, automation Blueprints, ZHA Quirk sources, and Dashboard cards used by [SONOFF Device Hub](https://github.com/viys/sonoff-device-hub). Hub reads the generated catalog to show extensions and available updates in Home Assistant.
+
+- [Contributing guide](CONTRIBUTING.md) explains how to add or change a device or extension and validate it locally.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `devices/catalog.yaml` | Supported models, integration match rules, and extension references |
-| `blueprints/` | Home Assistant automation Blueprints with version comments in their YAML |
-| `quirks/catalog.yaml` | ZHA Quirk sources pinned to reviewed upstream commits |
-| `dashboard/catalog.yaml` | Card metadata under the `sonoff` and `upstream` groups |
-| `dashboard/sonoff/` | First-party JS modules. Each module declares its version on the first line |
-| `tools/catalog/` | Catalog generator, shared contract, and catalog tests |
-| `tools/blueprints/` | Offline blueprint runner and coverage checks |
+| `devices/catalog.yaml` | Model matching rules and extension IDs |
+| `blueprints/automation/sonoff/` | Versioned Home Assistant automation Blueprints |
+| `quirks/catalog.yaml` | Quirk sources pinned to upstream commits |
+| `dashboard/catalog.yaml` | First-party cards and curated upstream sources |
+| `dashboard/sonoff/` | First-party Dashboard card modules |
+| `tools/catalog/` | Catalog generator, shared contract files from Hub, and tests |
+| `tools/blueprints/` | Offline Blueprint runner and coverage tools |
 
-## Catalog builds
+## Preview the catalog
 
-GitHub Actions builds the official catalog from `master` and deploys it to
-GitHub Pages with the verified Quirk scripts. It also checks published versions
-of curated third-party cards on a schedule.
-
-Run the generator from a local checkout to preview the working tree. That preview
-does not contact GitHub. The Pages workflow does, because it passes
-`--published-url`.
-
-From this repository's root:
+Run these commands from the repository root. Replace `OWNER/REPO` with the Extensions repository you want the catalog to reference.
 
 ```sh
 python -m pip install PyYAML jsonschema
-python tools/catalog/generate_catalog.py --repository viys/sonoff-device-hub-extensions --ref master --output build/catalog.json
+python tools/catalog/generate_catalog.py --repository OWNER/REPO --ref master --output build/catalog.json
 ```
 
-The preview is written to `build/catalog.json`. Quirk entries contain `version`
-and `download_url` only.
+The command generates a schema 1 preview from the working tree without contacting GitHub. In Hub, choose **More actions → Catalog source → Paste JSON** and paste the file. The preview can show matches before assets are published. Generated first-party URLs use the supplied repository and ref, and the offline build leaves third-party card download URLs unresolved.
 
-Use `--previous <catalog.json>` to reuse verified third-party Release metadata
-when an upstream lookup fails. [Hub preview setup](https://github.com/viys/sonoff-device-hub#preview-a-local-catalog)
+## Catalog publishing workflow
 
-## Deploy and roll back
-
-The catalog protocol is `schema_version` 1. Nothing here has had an official
-release, so the generator does not keep an older catalog or an older card path.
-The Pages workflow publishes one file, `/catalog.json`, and the Quirk scripts it
-references. A Pages catalog with a higher schema is left in place; that build
-fails instead of publishing schema 1.
-
-1. Run **Publish catalog to GitHub Pages** with `initialize` when
-   `/catalog.json` does not exist yet.
-2. Check `https://viys.github.io/sonoff-device-hub-extensions/catalog.json`:
-   schema 1, device IDs, and the blueprint, Quirk, and card links.
-3. An unchanged build sets `changed=false` and does not upload Pages. A real
-   content change deploys the new catalog. If generation or the master check
-   fails, the workflow stops before upload, so the current site remains in place.
-4. To undo a bad snapshot, run the same workflow with `rollback` enabled.
-   It republishes `catalog.previous.json`. A missing snapshot, the same
-   snapshot, or a different schema fails the job and does not replace the
-   published files.
+The repository contains a [catalog contract check](.github/workflows/catalog-check.yml) and a [GitHub Pages publishing workflow](.github/workflows/publish-catalog.yml) for `/catalog.json` and the Quirk scripts it references. The maintainer procedure for first publication, production checks, and rollback will be documented once the workflow is finalized.
 
 ## License
 

@@ -19,9 +19,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - id: hosting
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+
+          sys.path.insert(0, "tools/catalog")
+          from repo_defaults import HUB_REPOSITORY
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+              handle.write(f"hub_repository={HUB_REPOSITORY}\n")
+          PY
       - uses: actions/checkout@v4
         with:
-          repository: viys/sonoff-device-hub
+          repository: ${{ steps.hosting.outputs.hub_repository }}
           ref: ${{ inputs.hub_ref || 'master' }}
           path: hub-contract
           persist-credentials: false
@@ -30,8 +45,5 @@ jobs:
           for file in catalog.schema.json catalog_contract.py; do
             cmp "tools/catalog/$file" "hub-contract/custom_components/sonoff_device_hub/catalog/$file"
           done
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
       - run: python -m pip install PyYAML jsonschema
       - run: python -m unittest discover -s tools/catalog/tests

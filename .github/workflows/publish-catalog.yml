@@ -24,12 +24,48 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  defaults:
+    runs-on: ubuntu-latest
+    outputs:
+      allow: ${{ steps.load.outputs.allow }}
+      published_url: ${{ steps.load.outputs.published_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/catalog/repo_defaults.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - id: load
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF: ${{ github.ref }}
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+
+          sys.path.insert(0, "tools/catalog")
+          from repo_defaults import EXTENSIONS_REPOSITORY, PUBLISHED_CATALOG_URL
+
+          allow = (
+              os.environ["GITHUB_REPOSITORY"] == EXTENSIONS_REPOSITORY
+              and os.environ["GITHUB_REF"] == "refs/heads/master"
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+              handle.write(f"allow={'true' if allow else 'false'}\n")
+              handle.write(f"published_url={PUBLISHED_CATALOG_URL}\n")
+          PY
+
   contract:
-    if: github.repository == 'viys/sonoff-device-hub-extensions' && github.ref == 'refs/heads/master'
+    needs: defaults
+    if: needs.defaults.outputs.allow == 'true'
     uses: ./.github/workflows/catalog-check.yml
 
   build:
-    needs: contract
+    needs: [defaults, contract]
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.catalog.outputs.changed }}
@@ -47,13 +83,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           INITIALIZE: ${{ inputs.initialize }}
           ROLLBACK: ${{ inputs.rollback }}
+          PUBLISHED_URL: ${{ needs.defaults.outputs.published_url }}
         run: |
           args=()
           if [[ "$INITIALIZE" == true ]]; then args+=(--initialize); fi
           if [[ "$ROLLBACK" == true ]]; then args+=(--rollback); fi
           python tools/catalog/generate_catalog.py --repository "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
             --output public/catalog.json \
-            --published-url https://viys.github.io/sonoff-device-hub-extensions/catalog.json "${args[@]}"
+            --published-url "$PUBLISHED_URL" "${args[@]}"
       - uses: actions/upload-pages-artifact@v3
         if: steps.catalog.outputs.changed == 'true'
         with:
