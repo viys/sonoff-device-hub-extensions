@@ -9,7 +9,7 @@ import re
 from jinja2 import Environment
 import yaml
 
-from tools.blueprint_coverage import RECORDER
+from tools.blueprints.blueprint_coverage import RECORDER
 
 
 class InputLoader(yaml.SafeLoader):

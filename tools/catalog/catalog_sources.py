@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ast
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -42,12 +41,12 @@ def quirk_artifact(key: str, entry: dict) -> str:
     return f"quirks/{key}/{entry['version']}/quirk.py"
 
 
-def resolve_quirk(key: str, source: dict, models: set[tuple[str, str]]) -> tuple[dict, bytes]:
+def resolve_quirk(key: str, source: dict, models: set[tuple[str, str]], *, include_url: bool = False) -> tuple[dict, bytes]:
     """Verify that a Quirk belongs to the declared PR or branch, then read its pin."""
     repo, commit, file = (source[name] for name in ("repository", "commit", "file"))
     pr, branch = source.get("pr"), source.get("branch")
     if (
-        source.keys() - {"path", "version", "repository", "commit", "file", "pr", "branch"}
+        source.keys() - {"version", "repository", "commit", "file", "pr", "branch"}
         or not REPOSITORY.fullmatch(repo)
         or not re.fullmatch(r"[0-9a-f]{40}", commit)
         or not re.fullmatch(r"[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)+\.py", file)
@@ -76,7 +75,8 @@ def resolve_quirk(key: str, source: dict, models: set[tuple[str, str]]) -> tuple
         if head_sha != commit and github_api(f"repos/{repo}/compare/{commit}...{head_sha}")["status"] != "ahead":
             raise ValueError(f"Quirk commit does not belong to branch {branch}: {key}")
 
-    raw = download(f"https://raw.githubusercontent.com/{repo}/{commit}/{file}")
+    url = f"https://raw.githubusercontent.com/{repo}/{commit}/{file}"
+    raw = download(url)
     # Only literal builder registrations count as supported identities.
     found = set()
     for node in ast.walk(ast.parse(raw, filename=file)):
@@ -91,7 +91,10 @@ def resolve_quirk(key: str, source: dict, models: set[tuple[str, str]]) -> tuple
                 found.add((first.value, second.value))
     if not models <= found:
         raise ValueError(f"Quirk {key} missing target identities: {sorted(models - found)}")
-    return {"path": source["path"], "version": source["version"], "sha256": sha256(raw).hexdigest()}, raw
+    entry = {"version": source["version"]}
+    if include_url:
+        entry["download_url"] = url
+    return entry, raw
 
 
 def resolve_card(key: str, source: dict, previous: dict, root: Path) -> dict:
@@ -100,8 +103,10 @@ def resolve_card(key: str, source: dict, previous: dict, root: Path) -> dict:
     asset = card.get("asset", f"{key}.js")
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,95}\.js", asset):
         raise ValueError(f"invalid dashboard file identity: {key}")
+    # Preserve the normalized asset name in the v2 publication during migration.
+    card["asset"] = asset
     if "repository" not in card:
-        module = root / "dashboard" / "local" / key / asset
+        module = root / "dashboard" / "sonoff" / asset
         if "version" in source:
             raise ValueError(f"{module}: declare the version in the JavaScript comment")
         if not module.is_file() or not 0 < module.stat().st_size <= MAX_DOWNLOAD:
@@ -130,6 +135,13 @@ def resolve_card(key: str, source: dict, previous: dict, root: Path) -> dict:
         same_source = all(card.get(field) == previous.get(field) for field in ("repository", "asset", "element"))
         if same_source and (old := previous.get("release")) and old["tag"] not in card.get("blocked_tags", []):
             release = old
+        elif (old_url := previous.get("download_url")):
+            # A prior v3 entry can supply a fallback only for the same curated asset.
+            prefix = f"https://github.com/{repo}/releases/download/"
+            tag, _, filename = old_url.removeprefix(prefix).partition("/")
+            if (old_url.startswith(prefix) and filename == asset and RELEASE_TAG.fullmatch(tag)
+                    and tag not in card.get("blocked_tags", [])):
+                release = {"tag": tag, "url": old_url}
         print(f"WARNING: {key}: latest release not refreshed ({exc})", file=sys.stderr)
     card["release"] = release
     if release and SEMVER.fullmatch(version := release["tag"].removeprefix("v")):

@@ -4,7 +4,7 @@ from collections import deque
 from pathlib import Path
 import unittest
 
-from tools.blueprint_runner import BlueprintRunner, is_number
+from tools.blueprints.blueprint_runner import BlueprintRunner, is_number
 
 
 BLUEPRINT = Path(__file__).resolve().parents[1] / "automation/sonoff/remote_source_link_snzb02dr2.yaml"

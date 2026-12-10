@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 from tests.common.entity_discovery import assert_entity_id_compatibility
-from tools.blueprint_runner import BlueprintRunner
+from tools.blueprints.blueprint_runner import BlueprintRunner
 
 
 def door_link():

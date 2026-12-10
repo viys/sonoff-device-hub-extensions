@@ -12,7 +12,11 @@ import subprocess
 import sys
 import unittest
 
-from tools.blueprint_coverage import RECORDER, ROOT
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from tools.blueprints.blueprint_coverage import RECORDER, ROOT
 
 
 NOTICE = ("Simulated YAML coverage only. Action hits mean reached/attempted, not successful delivery. "

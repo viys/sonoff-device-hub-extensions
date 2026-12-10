@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -12,15 +11,16 @@ import shutil
 import sys
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import yaml
 from jsonschema import ValidationError
 
-from catalog_contract import validate_catalog
-from catalog_sources import download, quirk_artifact, resolve_card, resolve_quirk
-REPO_ROOT = Path(__file__).resolve().parent.parent
+from catalog_contract import unique_json_object, validate_catalog
+from catalog_sources import REPOSITORY, download, quirk_artifact, resolve_card, resolve_quirk
+REPO_ROOT = Path(__file__).resolve().parents[2]
 BLUEPRINTS_ROOT = REPO_ROOT / "blueprints"
+_BLUEPRINT_ID = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
 _BLUEPRINT_VERSION = re.compile(r"(?m)^#[ \t]*sonoff_version:[ \t]*([^\r\n]*)")
 
 
@@ -48,6 +48,16 @@ def blueprint_version(relative: str) -> tuple[str, str]:
     if not isinstance(document, dict) or not isinstance(document.get("blueprint"), dict):
         raise ValueError(f"{path}: missing Blueprint metadata")
     return path.stem, version
+
+
+def blueprint_relative(blueprint_id: str) -> str:
+    """Map a catalog blueprint id to the one curated automation file."""
+    if not _BLUEPRINT_ID.fullmatch(blueprint_id):
+        raise ValueError(f"invalid blueprint id: {blueprint_id}")
+    relative = f"automation/sonoff/{blueprint_id}.yaml"
+    if not (BLUEPRINTS_ROOT / relative).is_file():
+        raise ValueError(f"missing blueprint: {relative}")
+    return relative
 
 
 class CatalogLoader(yaml.SafeLoader):
@@ -98,30 +108,30 @@ def load_devices(path: Path) -> list[dict]:
     return devices
 
 
-def build_catalog(revision: int, quirks: dict, cards: dict, devices: list[dict] | None = None) -> dict:
+def build_catalog(
+    revision: int, quirks: dict, cards: dict, devices: list[dict] | None = None,
+) -> dict:
     """Assemble device records, Blueprint versions and resolved extension records."""
     if devices is None:
         devices = load_devices(REPO_ROOT / "devices" / "catalog.yaml")
     blueprints = {}
-    paths = {relative for device in devices for relative in device["blueprints"]}
-    for relative in sorted(paths):
-        # Validate before opening the referenced file.
-        if not re.fullmatch(r"[a-z0-9]+(?:/[A-Za-z0-9._-]+)+\.yaml", relative) or ".." in relative.split("/"):
-            raise ValueError(f"invalid blueprint path: {relative}")
+    referenced = set()
+    ids = {blueprint_id for device in devices for blueprint_id in device["blueprints"]}
+    for blueprint_id in sorted(ids):
+        relative = blueprint_relative(blueprint_id)
         stem, version = blueprint_version(relative)
-        if stem in blueprints:
+        if stem != blueprint_id or stem in blueprints:
             raise ValueError(f"duplicate blueprint ID: {stem}")
         blueprints[stem] = {"path": relative, "version": version}
-    unlisted = {path.relative_to(BLUEPRINTS_ROOT).as_posix() for path in BLUEPRINTS_ROOT.rglob("*.yaml")} - paths
+        referenced.add(relative)
+    unlisted = {path.relative_to(BLUEPRINTS_ROOT).as_posix() for path in BLUEPRINTS_ROOT.rglob("*.yaml")} - referenced
     if unlisted:
         raise ValueError(f"unreferenced blueprints: {sorted(unlisted)}")
 
-    document = {
-        "schema_version": 2, "revision": revision, "devices": devices,
+    return {
+        "revision": revision, "devices": devices,
         "blueprints": blueprints, "quirks": quirks, "dashboard": cards,
     }
-    validate_catalog(document)
-    return document
 
 
 def read_baseline(path: Path | None, url: str | None, initialize: bool) -> dict:
@@ -134,7 +144,7 @@ def read_baseline(path: Path | None, url: str | None, initialize: bool) -> dict:
         if initialize and error.code == 404:
             return {}
         raise
-    baseline = json.loads(raw)
+    baseline = json.loads(raw, object_pairs_hook=unique_json_object)
     validate_catalog(baseline)
     return baseline
 
@@ -142,7 +152,7 @@ def read_baseline(path: Path | None, url: str | None, initialize: bool) -> dict:
 def write_catalog(path: Path, document: dict) -> None:
     """Atomically replace a local catalog so HA never reads a partial rebuild."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = json.dumps(document, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
+    data = json.dumps(document, sort_keys=True, ensure_ascii=False) + "\n"
     with NamedTemporaryFile(mode="wb", dir=path.parent, delete=False) as temporary:
         temp_path = Path(temporary.name)
         temporary.write(data.encode("utf-8"))
@@ -153,31 +163,12 @@ def write_catalog(path: Path, document: dict) -> None:
 
 
 def stage_quirks(directory: Path, url: str, previous: dict, current: dict, blobs: dict) -> None:
-    """Stage new and last-published artifact paths, verifying immutable content."""
-    ledger = {}
+    """Stage the current Quirk scripts and keep earlier version files on Pages."""
     if previous:
-        ledger = json.loads(download(f"{url}/quirk-checksums.json"))
         for key, entry in previous["quirks"].items():
             relative = quirk_artifact(key, entry)
-            if ledger.get(relative) != entry["sha256"]:
-                raise ValueError(f"published Quirk checksum is inconsistent: {relative}")
             if relative not in blobs:
                 blobs[relative] = download(f"{url}/{relative}")
-            if sha256(blobs[relative]).hexdigest() != entry["sha256"]:
-                raise ValueError(f"published Quirk file is inconsistent: {relative}")
-    for key, entry in current["quirks"].items():
-        relative = quirk_artifact(key, entry)
-        old = ledger.setdefault(relative, entry["sha256"])
-        if old != entry["sha256"]:
-            raise ValueError(f"changed Quirk bytes require a new version: {relative}")
-        if relative not in blobs:
-            blobs[relative] = download(f"{url}/{relative}")
-        if sha256(blobs[relative]).hexdigest() != entry["sha256"]:
-            raise ValueError(f"staged Quirk file does not match the catalog: {relative}")
-
-    # The ledger retains checksums for retired versions without retaining their files.
-    write_catalog(directory / "quirk-checksums.json", ledger)
-    if previous:
         write_catalog(directory / "catalog.previous.json", previous)
     for relative, raw in blobs.items():
         target = directory / relative
@@ -186,41 +177,140 @@ def stage_quirks(directory: Path, url: str, previous: dict, current: dict, blobs
     shutil.copyfile(REPO_ROOT / "LICENSE", directory / "LICENSE")
 
 
-def build_from_sources(revision: int, previous: dict) -> tuple[dict, dict]:
-    """Resolve authoring data before building the validated wire document."""
+def verify_remote_file(url: str, path: Path) -> None:
+    """Require the published Git file to match the checked-out authoring input."""
+    try:
+        remote = download(url)
+    except OSError as error:
+        raise ValueError(f"could not read published file {path}: {error}") from error
+    # Git for Windows can check out the same text file with CRLF line endings.
+    if remote.replace(b"\r\n", b"\n") != path.read_bytes().replace(b"\r\n", b"\n"):
+        raise ValueError(f"published file differs from the working copy: {path}")
+
+
+def preview_quirk(source: dict) -> dict:
+    """Copy the declared pin into a download URL without contacting GitHub."""
+    repo, commit, file = (source[name] for name in ("repository", "commit", "file"))
+    return {
+        "version": source["version"],
+        "download_url": f"https://raw.githubusercontent.com/{repo}/{commit}/{file}",
+    }
+
+
+def build_from_sources(
+    revision: int, previous: dict, *, repository: str | None = None, ref: str = "master", pages: str | None = None,
+    publish: bool = False,
+) -> tuple[dict, dict]:
+    """Assemble a local catalog, or resolve and check sources for a Pages build."""
     devices = load_devices(REPO_ROOT / "devices" / "catalog.yaml")
     quirks, blobs = {}, {}
-    for key, source in load_yaml(REPO_ROOT / "quirks" / "catalog.yaml").items():
-        models = {
-            (rule["predicates"]["manufacturer"], rule["predicates"]["model"])
-            for device in devices if source["path"] in device["quirks"]
-            for rule in device["match_rules"] if rule["integration"] == "zha"
+    listed = load_cards(REPO_ROOT / "dashboard" / "catalog.yaml")
+    if publish:
+        for key, source in load_yaml(REPO_ROOT / "quirks" / "catalog.yaml").items():
+            models = {
+                (rule["predicates"]["manufacturer"], rule["predicates"]["model"])
+                for device in devices if key in device.get("quirks", [])
+                for rule in device["match_rules"] if rule["integration"] == "zha"
+            }
+            entry, raw = resolve_quirk(key, source, models, include_url=repository is not None)
+            quirks[key] = entry
+            blobs[quirk_artifact(key, entry)] = raw
+        old_cards = previous.get("dashboard", {})
+        cards = {
+            key: resolve_card(key, source, old_cards.get(key, {}), REPO_ROOT)
+            for key, source in listed.items()
         }
-        entry, raw = resolve_quirk(key, source, models)
-        quirks[key] = entry
-        blobs[quirk_artifact(key, entry)] = raw
+    else:
+        quirks = {
+            key: preview_quirk(source)
+            for key, source in load_yaml(REPO_ROOT / "quirks" / "catalog.yaml").items()
+        }
+        cards = {
+            key: source if "repository" in source else resolve_card(key, source, {}, REPO_ROOT)
+            for key, source in listed.items()
+        }
+    # Reuse Blueprint parsing and source-reference checks from the existing compiler.
+    base = build_catalog(revision, {
+        key: {field: value for field, value in entry.items() if field != "download_url"}
+        for key, entry in quirks.items()
+    }, cards, devices)
+    if repository is None:
+        raise ValueError("--repository is required")
 
-    old_cards = previous.get("dashboard", {})
+    raw_root = f"https://raw.githubusercontent.com/{repository}/{quote(ref, safe='/')}"
+    blob_root = f"https://github.com/{repository}/blob/{quote(ref, safe='/')}"
+    for key, entry in base["blueprints"].items():
+        relative = f"blueprints/{entry.pop('path')}"
+        if publish:
+            verify_remote_file(f"{raw_root}/{relative}", REPO_ROOT / relative)
+        entry["import_url"] = f"{blob_root}/{relative}"
+    for key, entry in quirks.items():
+        if pages:
+            entry["download_url"] = f"{pages}/{quirk_artifact(key, entry)}"
+
+    dashboard = {}
+    for key, card in cards.items():
+        if "repository" in card:
+            release = card.get("release")
+            url = release["url"] if release else None
+            version = (card.get("version") or release["tag"]) if release else None
+        else:
+            relative = f"dashboard/sonoff/{card['asset']}"
+            url = f"{raw_root}/{relative}"
+            if publish:
+                verify_remote_file(url, REPO_ROOT / relative)
+            version = card["version"]
+        dashboard[key] = {"title": card["title"], "integrations": card["integrations"],
+                          "version": version, "download_url": url}
+    for device in devices:
+        for blueprint_id in device["blueprints"]:
+            if blueprint_id not in base["blueprints"]:
+                raise ValueError(f"unknown blueprint id: {blueprint_id}")
+        for quirk_id in device["quirks"]:
+            if quirk_id not in quirks:
+                raise ValueError(f"unknown quirk id: {quirk_id}")
+        for card_id in device.get("dashboard") or []:
+            if card_id not in cards:
+                raise ValueError(f"unknown card id: {card_id}")
+    document = {**base, "schema_version": 1, "dashboard": dashboard, "quirks": quirks}
+    validate_catalog(document)
+    return document, blobs
+
+
+def load_cards(manifest: Path) -> dict:
+    """Merge card authoring groups while preserving the kind and unique IDs."""
+    groups = load_yaml(manifest)
+    if set(groups) != {"upstream", "sonoff"}:
+        raise ValueError(f"{manifest}: expected upstream and sonoff groups")
     cards = {}
-    for kind in ("local", "upstream"):
-        manifest = REPO_ROOT / "dashboard" / f"{kind}.yaml"
-        for key, source in load_yaml(manifest).items():
+    for kind, group in groups.items():
+        if not isinstance(group, dict):
+            raise ValueError(f"{manifest}: expected a mapping for {kind}")
+        for key, source in group.items():
             if key in cards or not isinstance(source, dict) or ("repository" in source) != (kind == "upstream"):
                 raise ValueError(f"{manifest}: duplicate card or incorrect source kind: {key}")
-            cards[key] = resolve_card(key, source, old_cards.get(key, {}), REPO_ROOT)
-    return build_catalog(revision, quirks, cards, devices), blobs
+            cards[key] = source
+    return cards
 
 
 def main() -> int:
     """Generate a fork preview or a production Pages artifact from the same sources."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--repository", help="GitHub Extensions repository (owner/repo)")
+    parser.add_argument("--ref", default="master", help="Published Git branch used for first-party files")
     baseline_source = parser.add_mutually_exclusive_group()
     baseline_source.add_argument("--previous", type=Path, help="Last valid catalog for Release fallback")
     baseline_source.add_argument("--published-url", help="Official catalog URL and Pages build baseline")
     parser.add_argument("--initialize", action="store_true", help="Initialize only if the official URL returns 404")
     parser.add_argument("--rollback", action="store_true", help="Republish the previous official snapshot with a new revision")
     args = parser.parse_args()
+    if args.repository and not REPOSITORY.fullmatch(args.repository):
+        parser.error("--repository must use owner/repo")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,127}", args.ref) or any(
+        part in {"", ".", ".."} for part in args.ref.split("/")
+    ):
+        parser.error("--ref must be a valid branch")
     url = args.published_url
     if url and (
         urlsplit(url).scheme != "https" or not url.endswith("/catalog.json")
@@ -231,17 +321,25 @@ def main() -> int:
         parser.error("--initialize requires --published-url")
     if args.rollback and (not url or args.initialize):
         parser.error("--rollback requires --published-url and an existing publication")
+    if not args.repository and not args.rollback:
+        parser.error("--repository is required")
 
     try:
         previous = read_baseline(args.previous, url, args.initialize)
-        revision = previous.get("revision", 3 if url else 1)
+        if previous and previous.get("schema_version") != 1:
+            raise ValueError("the current Catalog baseline must be schema 1")
+        revision = previous.get("revision", 1)
         if args.rollback:
             restored = read_baseline(None, url.replace("/catalog.json", "/catalog.previous.json"), False)
-            if restored["revision"] >= revision:
+            if restored.get("schema_version") != previous.get("schema_version") or restored["revision"] >= revision:
                 raise ValueError("rollback snapshot must be older than the current snapshot")
             catalog, blobs = {**restored, "revision": revision}, {}
         else:
-            catalog, blobs = build_from_sources(revision, previous)
+            catalog, blobs = build_from_sources(
+                revision, previous, repository=args.repository, ref=args.ref,
+                pages=url.removesuffix("/catalog.json") if url else None,
+                publish=url is not None,
+            )
         changed = catalog != previous
         if url and changed:
             if previous:

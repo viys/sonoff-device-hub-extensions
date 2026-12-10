@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 
 from tests.common.entity_discovery import NUMBERED_ENTITY_IDS, assert_entity_id_compatibility
-from tools.blueprint_runner import BlueprintRunner
+from tools.blueprints.blueprint_runner import BlueprintRunner
 
 
 BLUEPRINT = Path(__file__).resolve().parents[1] / "automation/sonoff/remote_temperature_average_link_sonoff_thermostatic.yaml"

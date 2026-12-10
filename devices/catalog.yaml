@@ -4,9 +4,9 @@ snzb-02dr2:
   - zha
   - mqtt
   blueprints:
-  - automation/sonoff/remote_source_link_snzb02dr2.yaml
+  - remote_source_link_snzb02dr2
   quirks:
-  - sonoff/snzb02dr2
+  - sonoff.snzb02dr2
 
 snzb-02ul:
   model: SNZB-02UL
@@ -14,7 +14,7 @@ snzb-02ul:
   - zha
   - mqtt
   quirks:
-  - sonoff/snzb02ul
+  - sonoff.snzb02ul
 
 tp-wgzba:
   model: TP-WGZBA
@@ -22,34 +22,43 @@ tp-wgzba:
   - zha
   - mqtt
   blueprints:
-  - automation/sonoff/door_window_link_tp_wgzba.yaml
-  - automation/sonoff/trv_target_temperature_link_tp_wgzba.yaml
-  - automation/sonoff/remote_temperature_average_link_sonoff_thermostatic.yaml
+  - door_window_link_tp_wgzba
+  - trv_target_temperature_link_tp_wgzba
+  - remote_temperature_average_link_sonoff_thermostatic
   quirks:
-  - sonoff/tp_wgzba
+  - sonoff.tp-wgzba
   dashboard:
-  - local/tp-wgzba-schedule-card
+  - tp-wgzba-schedule-card
 
 trv-zbl:
   model: TRV-ZBL
+  integrations:
+  - zha
+  - mqtt
   blueprints:
-  - automation/sonoff/trv_target_temperature_link_tp_wgzba.yaml
-  - automation/sonoff/remote_temperature_average_link_sonoff_thermostatic.yaml
+  - trv_target_temperature_link_tp_wgzba
+  - remote_temperature_average_link_sonoff_thermostatic
   quirks:
-  - sonoff/trvzbl
+  - sonoff.trvzbl
   dashboard:
-  - upstream/trv-schedule-card
+  - trv-schedule-card
 
 trv-zbt:
   model: TRV-ZBT
+  integrations:
+  - zha
+  - mqtt
   blueprints:
-  - automation/sonoff/trv_target_temperature_link_tp_wgzba.yaml
-  - automation/sonoff/remote_temperature_average_link_sonoff_thermostatic.yaml
+  - trv_target_temperature_link_tp_wgzba
+  - remote_temperature_average_link_sonoff_thermostatic
   quirks:
-  - sonoff/trv_zbt
+  - sonoff.trv-zbt
 
 trvzb:
   model: TRVZB
+  integrations:
+  - zha
+  - mqtt
   blueprints:
-  - automation/sonoff/trv_target_temperature_link_tp_wgzba.yaml
-  - automation/sonoff/remote_temperature_average_link_sonoff_thermostatic.yaml
+  - trv_target_temperature_link_tp_wgzba
+  - remote_temperature_average_link_sonoff_thermostatic

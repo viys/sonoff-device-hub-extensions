@@ -12,9 +12,9 @@ from unittest.mock import patch
 from jinja2 import Environment
 import yaml
 
-from tools.blueprint_coverage import Recorder
-from tools.blueprint_runner import BlueprintRunner, ha_bool, is_number
-from tools.run_coverage import (
+from tools.blueprints.blueprint_coverage import Recorder
+from tools.blueprints.blueprint_runner import BlueprintRunner, ha_bool, is_number
+from tools.blueprints.run_coverage import (
     changed_lines, evaluate_gates, load_thresholds, main, metric, write_reports,
 )
 
@@ -165,7 +165,7 @@ class RunnerSemanticsTests(unittest.TestCase):
         # HA's result parser accepts simple decimals, unlike NativeEnvironment's literals.
         blueprint = Path(self.enterContext(tempfile.TemporaryDirectory())) / "example.yaml"
         blueprint.write_text(SOURCE, encoding="utf-8")
-        with patch("tools.blueprint_runner.RECORDER", Recorder(blueprint.parent)):
+        with patch("tools.blueprints.blueprint_runner.RECORDER", Recorder(blueprint.parent)):
             run = BlueprintRunner(blueprint, {})
         for value in ("0x00001006", "1e3", "1_000", "'quoted'", "1+2j"):
             self.assertEqual(run.render("{{ value }}", {"value": value}), value)
@@ -261,7 +261,7 @@ class CoverageTests(unittest.TestCase):
         self.file.write_text("actions:\n  - action: first.service\n  - action: second.service\n", encoding="utf-8")
         rows = [row for row in Recorder(self.root).rows() if row["file"] == "automation/example.yaml"]
         self.assertEqual([(row["line"], row["end_line"]) for row in rows], [(2, 2), (3, 3)])
-        with patch("tools.run_coverage.ROOT", self.root):
+        with patch("tools.blueprints.run_coverage.ROOT", self.root):
             missing = write_reports(rows, self.root / "report",
                                     {"automation/example.yaml": {3}}, unittest.TestResult(), "base")
         self.assertEqual([row["path"] for row in missing], ["actions/1"])
@@ -271,7 +271,7 @@ class CoverageTests(unittest.TestCase):
         # The action's start line alone would miss this value-only modification.
         output = self.root / "report"
         passed = unittest.TestResult()
-        with patch("tools.run_coverage.ROOT", self.root):
+        with patch("tools.blueprints.run_coverage.ROOT", self.root):
             missing = write_reports(self.recorder.rows(), output,
                                     {"automation/example.yaml": {14}}, passed, "base")
         self.assertTrue(missing)
@@ -287,7 +287,7 @@ class CoverageTests(unittest.TestCase):
         # The tests result, rather than coverage percentage, determines run success.
         result = unittest.TestResult()
         result.failures.append((self, "deliberate failure"))
-        with patch("tools.run_coverage.ROOT", self.root):
+        with patch("tools.blueprints.run_coverage.ROOT", self.root):
             write_reports(self.recorder.rows(), self.root / "report", {}, result, None)
         report = json.loads((self.root / "report/coverage.json").read_text(encoding="utf-8"))
         self.assertFalse(report["tests_passed"])
@@ -296,7 +296,7 @@ class CoverageTests(unittest.TestCase):
         """Reset diff file tracking at a deletion's /dev/null header."""
         # Deletion hunks must not be attributed to the preceding changed file.
         diff = "+++ b/automation/example.yaml\n@@ -14 +14 @@\n+++ /dev/null\n@@ -1,14 +0,0 @@\n"
-        with patch("tools.run_coverage.subprocess.run") as run:
+        with patch("tools.blueprints.run_coverage.subprocess.run") as run:
             run.return_value.stdout = diff
             self.assertEqual(changed_lines("base"), {"automation/example.yaml": {14}})
 
@@ -305,11 +305,11 @@ class CoverageTests(unittest.TestCase):
         # Passing assertions alone cannot bypass uncovered changed opportunities.
         arguments = ["run_coverage.py", "--base", "base", "--thresholds", str(self.config),
                      "--output", str(self.root / "report")]
-        with (patch("tools.run_coverage.ROOT", self.root),
-              patch("tools.run_coverage.RECORDER", self.recorder),
-              patch("tools.run_coverage.changed_lines", return_value={"automation/example.yaml": {14}}),
-              patch("tools.run_coverage.unittest.defaultTestLoader.discover", return_value=unittest.TestSuite()),
-              patch("tools.run_coverage.unittest.TextTestRunner") as runner,
+        with (patch("tools.blueprints.run_coverage.ROOT", self.root),
+              patch("tools.blueprints.run_coverage.RECORDER", self.recorder),
+              patch("tools.blueprints.run_coverage.changed_lines", return_value={"automation/example.yaml": {14}}),
+              patch("tools.blueprints.run_coverage.unittest.defaultTestLoader.discover", return_value=unittest.TestSuite()),
+              patch("tools.blueprints.run_coverage.unittest.TextTestRunner") as runner,
               patch("sys.argv", arguments), redirect_stdout(io.StringIO())):
             runner.return_value.run.return_value = unittest.TestResult()
             self.assertEqual(main(), 1)

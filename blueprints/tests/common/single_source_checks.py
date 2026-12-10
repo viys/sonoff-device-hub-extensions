@@ -1,7 +1,7 @@
 """Behavior checks for single-source thermostat/TRV blueprints."""
 
-from tools.blueprint_coverage import ROOT
-from tools.blueprint_runner import BlueprintRunner, HandledServiceError
+from tools.blueprints.blueprint_coverage import ROOT
+from tools.blueprints.blueprint_runner import BlueprintRunner, HandledServiceError
 
 
 def single_source(case, integration="zha"):

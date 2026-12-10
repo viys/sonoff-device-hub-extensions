@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       initialize:
-        description: Initialize a new Pages catalog when catalog.json returns 404
+        description: Initialize catalog.json when the Pages URL returns 404
         type: boolean
         default: false
       rollback:
@@ -51,7 +51,8 @@ jobs:
           args=()
           if [[ "$INITIALIZE" == true ]]; then args+=(--initialize); fi
           if [[ "$ROLLBACK" == true ]]; then args+=(--rollback); fi
-          python scripts/generate_catalog.py --output public/catalog.json \
+          python tools/catalog/generate_catalog.py --repository "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+            --output public/catalog.json \
             --published-url https://viys.github.io/sonoff-device-hub-extensions/catalog.json "${args[@]}"
       - uses: actions/upload-pages-artifact@v3
         if: steps.catalog.outputs.changed == 'true'

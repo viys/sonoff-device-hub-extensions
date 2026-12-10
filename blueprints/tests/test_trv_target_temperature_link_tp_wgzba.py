@@ -3,8 +3,8 @@
 import unittest
 
 from tests.common.entity_discovery import NUMBERED_ENTITY_IDS, assert_entity_id_compatibility
-from tools.blueprint_coverage import ROOT
-from tools.blueprint_runner import BlueprintRunner, HandledServiceError
+from tools.blueprints.blueprint_coverage import ROOT
+from tools.blueprints.blueprint_runner import BlueprintRunner, HandledServiceError
 
 
 def fanout(source_integration="zha", targets=None):
