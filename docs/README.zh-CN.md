@@ -31,8 +31,21 @@ python tools/catalog/generate_catalog.py --repository OWNER/REPO --ref master --
 
 ## 目录发布流程
 
-仓库已有[目录契约检查](../.github/workflows/catalog-check.yml)和 [GitHub Pages 发布 workflow](../.github/workflows/publish-catalog.yml)，后者用于发布 `/catalog.json` 及其引用的 Quirk 脚本。首次发布、生产核验和回滚的维护步骤将在 workflow 定稿后补充。
+## 分支与目录地址
+
+| 分支 | 作用 |
+| --- | --- |
+| `dev` | 默认开发分支；刷新预览 Pages |
+| `master` | 生产分支；刷新官方 Pages |
+
+| 地址 | Hub 用法 |
+| --- | --- |
+| `https://viys.github.io/sonoff-device-hub-extensions/catalog.json` | 官方目录源 |
+| `https://viys.github.io/sonoff-device-hub-extensions/preview/catalog.json` | 粘贴网址做发布前验证 |
+
+仓库含目录契约检查、共享 checks（蓝图/单测/覆盖率）与双路径 Pages 发布工作流。
 
 ## 许可证
 
 [Apache License 2.0](../LICENSE)。第三方代码保留原许可证。
+

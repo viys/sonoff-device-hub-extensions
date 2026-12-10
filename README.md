@@ -15,23 +15,42 @@ This repository maintains the device matching rules, automation Blueprints, ZHA 
 | `quirks/catalog.yaml` | Quirk sources pinned to upstream commits |
 | `dashboard/catalog.yaml` | First-party cards and curated upstream sources |
 | `dashboard/sonoff/` | First-party Dashboard card modules |
+| `dashboard/tests/` | Node tests for first-party card protocol helpers |
 | `tools/catalog/` | Catalog generator, shared contract files from Hub, and tests |
 | `tools/blueprints/` | Offline Blueprint runner and coverage tools |
+| `tools/dashboard/` | Dashboard JS coverage runner |
+| `config/testing/` | Coverage thresholds and Python test requirements |
+
+## Branches and catalog URLs
+
+| Branch | Role |
+| --- | --- |
+| `dev` | Default development branch; refreshes preview Pages |
+| `master` | Production branch; refreshes official Pages |
+
+| URL | Use in Hub |
+| --- | --- |
+| `https://viys.github.io/sonoff-device-hub-extensions/catalog.json` | Official catalog source |
+| `https://viys.github.io/sonoff-device-hub-extensions/preview/catalog.json` | Paste URL for pre-release validation |
 
 ## Preview the catalog
 
 Run these commands from the repository root. Replace `OWNER/REPO` with the Extensions repository you want the catalog to reference.
 
 ```sh
-python -m pip install PyYAML jsonschema
+python -m pip install -r config/testing/requirements.txt
 python tools/catalog/generate_catalog.py --repository OWNER/REPO --ref master --output build/catalog.json
 ```
 
-The command generates a schema 1 preview from the working tree without contacting GitHub. In Hub, choose **More actions → Catalog source → Paste JSON** and paste the file. The preview can show matches before assets are published. Generated first-party URLs use the supplied repository and ref, and the offline build leaves third-party card download URLs unresolved.
+The command generates a schema 1 preview from the working tree without contacting GitHub. In Hub, choose **More actions → Catalog source → Paste JSON** and paste the file, or after Pages publish use **Paste URL** with the preview address above.
+
+## CI and coverage
+
+Push and pull-request workflows share [`.github/workflows/checks.yml`](.github/workflows/checks.yml): Blueprint validation, unit tests, simulated YAML coverage, Dashboard JS coverage, and the catalog contract. Same-repository PRs receive a coverage bot comment. Fork PRs run checks without writing comments.
 
 ## Catalog publishing workflow
 
-The repository contains a [catalog contract check](.github/workflows/catalog-check.yml) and a [GitHub Pages publishing workflow](.github/workflows/publish-catalog.yml) for `/catalog.json` and the Quirk scripts it references. The maintainer procedure for first publication, production checks, and rollback will be documented once the workflow is finalized.
+The [GitHub Pages publishing workflow](.github/workflows/publish-catalog.yml) assembles both production (`master`) and preview (`dev`) trees into one site so the two paths do not overwrite each other.
 
 ## License
 

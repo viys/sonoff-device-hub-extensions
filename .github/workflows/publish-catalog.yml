@@ -2,17 +2,17 @@ name: Publish catalog to GitHub Pages
 
 on:
   push:
-    branches: [master]
+    branches: [master, dev]
   schedule:
     - cron: '37 3 * * *'
   workflow_dispatch:
     inputs:
       initialize:
-        description: Initialize catalog.json when the Pages URL returns 404
+        description: Initialize production catalog.json when the Pages URL returns 404
         type: boolean
         default: false
       rollback:
-        description: Republish the previous Catalog snapshot
+        description: Republish the previous production Catalog snapshot
         type: boolean
         default: false
 
@@ -29,34 +29,42 @@ jobs:
     outputs:
       allow: ${{ steps.load.outputs.allow }}
       published_url: ${{ steps.load.outputs.published_url }}
+      preview_url: ${{ steps.load.outputs.preview_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
             tools/catalog/repo_defaults.py
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
       - id: load
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_REF: ${{ github.ref }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           python - <<'PY'
           import os
           import sys
 
           sys.path.insert(0, "tools/catalog")
-          from repo_defaults import EXTENSIONS_REPOSITORY, PUBLISHED_CATALOG_URL
+          from repo_defaults import EXTENSIONS_REPOSITORY, PREVIEW_CATALOG_URL, PUBLISHED_CATALOG_URL
 
+          ref = os.environ["GITHUB_REF"]
+          event = os.environ["EVENT_NAME"]
           allow = (
               os.environ["GITHUB_REPOSITORY"] == EXTENSIONS_REPOSITORY
-              and os.environ["GITHUB_REF"] == "refs/heads/master"
+              and (
+                  ref in {"refs/heads/master", "refs/heads/dev"}
+                  or event in {"schedule", "workflow_dispatch"}
+              )
           )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
               handle.write(f"allow={'true' if allow else 'false'}\n")
               handle.write(f"published_url={PUBLISHED_CATALOG_URL}\n")
+              handle.write(f"preview_url={PREVIEW_CATALOG_URL}\n")
           PY
 
   contract:
@@ -68,31 +76,80 @@ jobs:
     needs: [defaults, contract]
     runs-on: ubuntu-latest
     outputs:
-      changed: ${{ steps.catalog.outputs.changed }}
+      changed: ${{ steps.assemble.outputs.changed }}
+      trigger_sha: ${{ steps.assemble.outputs.trigger_sha }}
+      trigger_ref: ${{ steps.assemble.outputs.trigger_ref }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
-      - run: python -m pip install PyYAML jsonschema
-      - name: Build from the latest valid baseline
-        id: catalog
+          cache: pip
+          cache-dependency-path: config/testing/requirements.txt
+      - run: python -m pip install -r config/testing/requirements.txt
+      - name: Assemble production and preview site trees
+        id: assemble
         env:
           GH_TOKEN: ${{ github.token }}
           INITIALIZE: ${{ inputs.initialize }}
           ROLLBACK: ${{ inputs.rollback }}
           PUBLISHED_URL: ${{ needs.defaults.outputs.published_url }}
+          PREVIEW_URL: ${{ needs.defaults.outputs.preview_url }}
         run: |
-          args=()
-          if [[ "$INITIALIZE" == true ]]; then args+=(--initialize); fi
-          if [[ "$ROLLBACK" == true ]]; then args+=(--rollback); fi
-          python tools/catalog/generate_catalog.py --repository "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
-            --output public/catalog.json \
-            --published-url "$PUBLISHED_URL" "${args[@]}"
-      - uses: actions/upload-pages-artifact@v3
-        if: steps.catalog.outputs.changed == 'true'
+          set -euo pipefail
+          git fetch --no-tags origin master:refs/remotes/origin/master || git fetch --no-tags origin master
+          git fetch --no-tags origin dev:refs/remotes/origin/dev || true
+          master_sha=$(git rev-parse origin/master)
+          if git rev-parse --verify origin/dev >/dev/null 2>&1; then
+            dev_sha=$(git rev-parse origin/dev)
+          else
+            echo "origin/dev is missing; preview reuses master until the branch exists"
+            dev_sha=$master_sha
+          fi
+
+          rm -rf public /tmp/master-src /tmp/dev-src /tmp/out-prod /tmp/out-preview
+          mkdir -p public /tmp/master-src /tmp/dev-src /tmp/out-prod /tmp/out-preview
+          git archive "$master_sha" | tar -x -C /tmp/master-src
+          git archive "$dev_sha" | tar -x -C /tmp/dev-src
+
+          : > /tmp/prod.out
+          : > /tmp/preview.out
+          prod_args=(--repository "$GITHUB_REPOSITORY" --ref master --output /tmp/out-prod/catalog.json --published-url "$PUBLISHED_URL")
+          if [[ "${INITIALIZE:-false}" == true ]]; then prod_args+=(--initialize); fi
+          if [[ "${ROLLBACK:-false}" == true ]]; then prod_args+=(--rollback); fi
+          (
+            cd /tmp/master-src
+            GITHUB_OUTPUT=/tmp/prod.out python tools/catalog/generate_catalog.py "${prod_args[@]}"
+          )
+          (
+            cd /tmp/dev-src
+            GITHUB_OUTPUT=/tmp/preview.out python tools/catalog/generate_catalog.py \
+              --repository "$GITHUB_REPOSITORY" --ref dev \
+              --output /tmp/out-preview/catalog.json --published-url "$PREVIEW_URL"
+          )
+
+          cp -a /tmp/out-prod/. public/
+          mkdir -p public/preview
+          cp -a /tmp/out-preview/. public/preview/
+
+          prod_flag=$(grep '^changed=' /tmp/prod.out | cut -d= -f2 || echo true)
+          preview_flag=$(grep '^changed=' /tmp/preview.out | cut -d= -f2 || echo true)
+          if [[ "$prod_flag" == true || "$preview_flag" == true ]]; then
+            changed=true
+          else
+            changed=false
+          fi
+          {
+            echo "changed=$changed"
+            echo "trigger_sha=$GITHUB_SHA"
+            echo "trigger_ref=${GITHUB_REF_NAME}"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        if: steps.assemble.outputs.changed == 'true'
         with:
           path: public
 
@@ -108,11 +165,21 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Verify the candidate still belongs to current master
+      - name: Verify the triggering branch tip is unchanged
         env:
           GH_TOKEN: ${{ github.token }}
+          TRIGGER_REF: ${{ needs.build.outputs.trigger_ref }}
+          TRIGGER_SHA: ${{ needs.build.outputs.trigger_sha }}
         run: |
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')
-          test "$latest" = "$GITHUB_SHA"
-      - uses: actions/deploy-pages@v4
+          set -euo pipefail
+          case "$TRIGGER_REF" in
+            master|dev)
+              latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$TRIGGER_REF" --jq '.object.sha')
+              test "$latest" = "$TRIGGER_SHA"
+              ;;
+            *)
+              echo "Scheduled or manual publish; skipping tip check for ref=$TRIGGER_REF"
+              ;;
+          esac
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         id: deployment

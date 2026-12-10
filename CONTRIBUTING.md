@@ -4,6 +4,8 @@ English · [简体中文](docs/CONTRIBUTING.zh-CN.md)
 
 This repository maintains device and extension data. [SONOFF Device Hub](https://github.com/viys/sonoff-device-hub) maintains the Home Assistant integration and the shared catalog contract. Include the extension definition, device references, and relevant tests in the same change.
 
+Everyday work lands on the `dev` branch. Production GitHub Pages `/catalog.json` is published from `master`. Preview Pages `/preview/catalog.json` is published from `dev` for Hub **Catalog source → Paste URL** validation before promotion.
+
 ## Add a device or matching rule
 
 1. Add a stable device ID to [`devices/catalog.yaml`](devices/catalog.yaml) and set `model` and `integrations`.
@@ -32,21 +34,38 @@ This repository maintains device and extension data. [SONOFF Device Hub](https:/
 
 Add the card ID to the device's `dashboard` list and use the card's `integrations` to specify supported integrations. For third-party cards, verify the license, Release asset, and entity requirements. Use the offline catalog to check device references. The publishing build resolves the available upstream asset.
 
+For first-party protocol helpers, add or update Node tests under [`dashboard/tests/`](dashboard/tests).
+
 ## Validate before submitting
 
-Run the following commands from the repository root. Replace `OWNER/REPO` with the Extensions repository you want the catalog to reference. Generate the catalog and run the catalog tests for catalog changes. Run the Blueprint tests whenever the change affects a Blueprint.
+Run the following commands from the repository root. Replace `OWNER/REPO` with the Extensions repository you want the catalog to reference.
 
 ```sh
-python -m pip install PyYAML jsonschema
+python -m pip install -r config/testing/requirements.txt
 python tools/catalog/generate_catalog.py --repository OWNER/REPO --ref master --output build/catalog.json
 python -B -m unittest discover -s tools/catalog/tests
 python -B -m unittest discover -s blueprints/tests -t blueprints
+python -m tools.blueprints.run_coverage
+npm ci --prefix dashboard
+node tools/dashboard/run_coverage.mjs
 ```
 
-Preview device matches in Hub under **Catalog source → Paste JSON**. To test first-party assets on a branch, generate the catalog with `--repository` and `--ref` pointing to a pushed branch that Home Assistant can reach. Record which checks passed offline, in Home Assistant, and on physical devices.
+Coverage gates live in [`config/testing/coverage_thresholds.json`](config/testing/coverage_thresholds.json) and [`config/testing/dashboard_coverage_thresholds.json`](config/testing/dashboard_coverage_thresholds.json). Pull requests run the same checks and post a coverage comment on same-repository PRs.
+
+Preview device matches in Hub under **Catalog source → Paste JSON**, or after `dev` Pages publish under **Paste URL** with:
+
+`https://viys.github.io/sonoff-device-hub-extensions/preview/catalog.json`
+
+The Hub official source remains:
+
+`https://viys.github.io/sonoff-device-hub-extensions/catalog.json`
 
 For shared catalog changes, update Hub's canonical `catalog.schema.json` and `catalog_contract.py`, then sync both files into `tools/catalog/` here. [Check catalog contract](.github/workflows/catalog-check.yml) compares both files and runs the catalog tests.
 
 ## Publishing after merge
 
-The [GitHub Pages publishing workflow](.github/workflows/publish-catalog.yml) is in the repository. Steps for the first publication, production verification, and rollback will follow once the workflow is finalized. During contribution, use the local preview and validation commands above.
+1. Merge the change into `dev`. CI publishes/refreshes `/preview/catalog.json` as part of the dual-path Pages assemble.
+2. In Hub, switch catalog source to the preview URL above and verify matches and installs.
+3. Promote the validated commit to `master`. CI refreshes `/catalog.json` while keeping the preview tree.
+
+The [GitHub Pages publishing workflow](.github/workflows/publish-catalog.yml) always assembles both trees so production and preview do not overwrite each other.

@@ -1,9 +1,6 @@
 name: Check catalog contract
 
 on:
-  push:
-    branches: [master]
-  pull_request:
   workflow_call:
   workflow_dispatch:
     inputs:
@@ -18,10 +15,14 @@ jobs:
   contract:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
+          cache: pip
+          cache-dependency-path: config/testing/requirements.txt
       - id: hosting
         run: |
           python - <<'PY'
@@ -34,7 +35,7 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
               handle.write(f"hub_repository={HUB_REPOSITORY}\n")
           PY
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ steps.hosting.outputs.hub_repository }}
           ref: ${{ inputs.hub_ref || 'master' }}
@@ -45,5 +46,5 @@ jobs:
           for file in catalog.schema.json catalog_contract.py; do
             cmp "tools/catalog/$file" "hub-contract/custom_components/sonoff_device_hub/catalog/$file"
           done
-      - run: python -m pip install PyYAML jsonschema
+      - run: python -m pip install -r config/testing/requirements.txt
       - run: python -m unittest discover -s tools/catalog/tests

@@ -1,0 +1,141 @@
+name: PR CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yml
+    with:
+      base-sha: ${{ github.event.pull_request.base.sha }}
+
+  coverage-comment:
+    name: PR coverage report
+    needs: checks
+    if: >-
+      ${{ always() && !cancelled() && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Find coverage reports
+        id: report-metadata
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              ...context.repo, run_id: context.runId, per_page: 100,
+            });
+            const pick = (name) => artifacts
+              .filter(item => item.name === name && !item.expired)
+              .sort((first, second) => second.id - first.id)[0];
+            const blueprint = pick('blueprint-coverage');
+            const dashboard = pick('dashboard-coverage');
+            core.setOutput('blueprint-id', blueprint ? String(blueprint.id) : '');
+            core.setOutput('dashboard-id', dashboard ? String(dashboard.id) : '');
+      - name: Download blueprint coverage report
+        if: steps.report-metadata.outputs.blueprint-id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.report-metadata.outputs.blueprint-id }}
+          path: coverage-report
+          merge-multiple: true
+      - name: Download dashboard coverage report
+        if: steps.report-metadata.outputs.dashboard-id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.report-metadata.outputs.dashboard-id }}
+          path: dashboard-coverage-report
+          merge-multiple: true
+      - name: Create or update coverage comment
+        if: always() && !cancelled()
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          COVERAGE_RESULT: ${{ needs.checks.result }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const marker = '<!-- extensions-coverage -->';
+            const { owner, repo } = context.repo;
+            const pull = context.payload.pull_request;
+            const runUrl = `${process.env.GITHUB_SERVER_URL}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const readReport = (file) => {
+              try {
+                if (!fs.existsSync(file)) return null;
+                const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+                if (!Array.isArray(report.gates)) return null;
+                return report;
+              } catch (error) {
+                core.warning(`Cannot read coverage data from ${file}: ${error.message}`);
+                return null;
+              }
+            };
+            const blueprint = readReport('coverage-report/coverage.json');
+            const dashboard = readReport('dashboard-coverage-report/coverage.json');
+            const status = process.env.COVERAGE_RESULT === 'success' ? 'PASS' : 'FAIL';
+            const commitUrl = `${process.env.GITHUB_SERVER_URL}/${owner}/${repo}/commit/${pull.head.sha}`;
+            const rate = (gates, name) => {
+              const gate = gates.get(name);
+              return gate?.total ? `${gate.percentage.toFixed(1)}%` : 'N/A';
+            };
+            const icon = (gates, names) => {
+              const measured = names.map(name => gates.get(name)).filter(gate => gate?.total);
+              return measured.length === 0 ? '➖' : measured.every(gate => gate.passed) ? '✅' : '❌';
+            };
+            const sections = [];
+            if (blueprint) {
+              const gates = new Map(blueprint.gates.map(gate => [gate.name, gate]));
+              const changed = ['changed_actions', 'changed_branches'];
+              const overall = ['overall_actions', 'overall_branches'];
+              sections.push(
+                '### Blueprints (simulated YAML)',
+                `${icon(gates, changed)} Changed: actions **${rate(gates, changed[0])}**, branches **${rate(gates, changed[1])}**.`,
+                `${icon(gates, overall)} Project: actions **${rate(gates, overall[0])}**, branches **${rate(gates, overall[1])}**.`,
+                `${blueprint.tests_passed ? '✅' : '❌'} Tests: **${blueprint.tests_passed ? 'PASS' : 'FAIL'}** (${blueprint.tests_run} run).`,
+              );
+            } else {
+              sections.push('### Blueprints', '⚠️ Blueprint coverage report unavailable.');
+            }
+            if (dashboard) {
+              const gates = new Map(dashboard.gates.map(gate => [gate.name, gate]));
+              const changed = ['changed_lines', 'changed_branches'];
+              const overall = ['overall_lines', 'overall_branches'];
+              sections.push(
+                '',
+                '### Dashboard (JS)',
+                `${icon(gates, changed)} Changed: lines **${rate(gates, changed[0])}**, branches **${rate(gates, changed[1])}**.`,
+                `${icon(gates, overall)} Project: lines **${rate(gates, overall[0])}**, branches **${rate(gates, overall[1])}**.`,
+              );
+            } else {
+              sections.push('', '### Dashboard', '⚠️ Dashboard coverage report unavailable.');
+            }
+            sections.push('', `Commit [\`${pull.head.sha.slice(0, 7)}\`](${commitUrl}).`);
+            const body = `${marker}\n## [Extensions Coverage Report](${runUrl}) · **${status}**\n\n${sections.join('  \n')}\n\n<sub>Blueprint coverage is simulated YAML execution; dashboard coverage is first-party JS. Neither is live Home Assistant device coverage.</sub>`;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number: pull.number, per_page: 100,
+            });
+            const previous = comments.find(comment =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.includes(marker));
+            const { data: current } = await github.rest.pulls.get({
+              owner, repo, pull_number: pull.number,
+            });
+            if (current.state !== 'open' || current.head.sha !== pull.head.sha) {
+              core.info('Skipping report for a closed PR or an outdated commit.');
+              return;
+            }
+            if (previous) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number: pull.number, body });
+            }

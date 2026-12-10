@@ -157,9 +157,10 @@ def main():
     """Execute the complete suite and fail on any test failure or unmet coverage gate."""
     # Local runs work without Git history; PR CI passes an explicit baseline SHA.
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "coverage-report")
+    parser.add_argument("--output", type=Path, default=_REPO_ROOT / "coverage-report")
     parser.add_argument("--base", help="Git commit/ref for changed-block coverage")
-    parser.add_argument("--thresholds", type=Path, default=ROOT / "config/testing/coverage_thresholds.json",
+    parser.add_argument("--thresholds", type=Path,
+                        default=_REPO_ROOT / "config/testing/coverage_thresholds.json",
                         help="JSON configuration for all four coverage gates")
     args = parser.parse_args()
     try:
@@ -168,7 +169,7 @@ def main():
         parser.error(str(error))
     changed = changed_lines(args.base) if args.base else {}
     result = unittest.TextTestRunner(verbosity=2).run(
-        unittest.defaultTestLoader.discover(str(ROOT / "tests")))
+        unittest.defaultTestLoader.discover(str(ROOT / "tests"), top_level_dir=str(ROOT)))
     rows = RECORDER.rows()
     write_reports(rows, args.output, changed, result, args.base, thresholds)
     gates = evaluate_gates(rows, thresholds, bool(args.base))

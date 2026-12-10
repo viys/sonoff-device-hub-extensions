@@ -7,6 +7,7 @@ function integer(x, min, max, name) {
     throw Error(name + ' (' + min + '–' + max + ')');
   return +x;
 }
+/* c8 ignore start */
 // Use finite lists instead of the platform time picker's wrapping wheels.
 function mountTimePicker(input) {
   const group=document.createElement('div');
@@ -33,6 +34,7 @@ function mountTimePicker(input) {
   };
   sync();return sync;
 }
+/* c8 ignore stop */
 export function encode(p, now = Date.now()) {
   const b = new DataView(new ArrayBuffer(28));
   const n = (key, min, max) => integer(p[key], min, max, key);
@@ -94,6 +96,7 @@ export function valveChoices(devices) {
   }).sort((a,b)=>a.name.localeCompare(b.name));
 }
 
+/* c8 ignore start */
 class ScheduleEditor extends HTMLElement {
   setConfig(config){this.config={...config};this.draw();}
   set hass(h){
@@ -516,5 +519,7 @@ class SwvSchedule extends SingleOutletSchedule {
 }
 
 if (!customElements.get('swv-schedule')) customElements.define('swv-schedule',SwvSchedule);
+globalThis.window = globalThis.window || globalThis;
 window.customCards=window.customCards||[];
 window.customCards.push({type:'swv-schedule',name:'SWV Schedule',description:'SONOFF watering schedule'});
+/* c8 ignore stop */
