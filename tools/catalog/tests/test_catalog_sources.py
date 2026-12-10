@@ -10,7 +10,8 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from catalog_sources import resolve_card, resolve_quirk
 from generate_catalog import (
-    REPO_ROOT, build_from_sources, load_cards, load_yaml, main, stage_quirks, verify_remote_file,
+    REPO_ROOT, build_from_sources, load_cards, load_yaml, main, read_baseline, stage_quirks,
+    verify_remote_file,
 )
 
 
@@ -274,6 +275,16 @@ class TestCatalogSources(TestCase):
             stage_quirks(root, "https://example.com", old, old, {relative: replaced})
             self.assertEqual((root / relative).read_bytes(), replaced)
             self.assertFalse((root / "quirk-checksums.json").exists())
+
+    def test_newer_schema_is_not_replaced_by_this_schema(self):
+        """Reject a downgrade and accept a baseline that already uses this schema."""
+        with patch("generate_catalog.download", return_value=b'{"schema_version": 2, "revision": 3}'):
+            with self.assertRaisesRegex(ValueError, "refusing to replace catalog schema 2 with schema 1"):
+                read_baseline(None, "https://example.com/catalog.json", False)
+        with patch("generate_catalog.download", return_value=b'{"schema_version": 1, "revision": 4}'), patch(
+            "generate_catalog.validate_catalog", side_effect=lambda document: document,
+        ):
+            self.assertEqual(read_baseline(None, "https://example.com/catalog.json", False)["revision"], 4)
 
     def test_publish_revision_and_rollback(self):
         """Keep identical output and publish a restored snapshot at a higher revision."""

@@ -45,7 +45,8 @@ when an upstream lookup fails. [Hub preview setup](https://github.com/viys/sonof
 The catalog protocol is `schema_version` 1. Nothing here has had an official
 release, so the generator does not keep an older catalog or an older card path.
 The Pages workflow publishes one file, `/catalog.json`, and the Quirk scripts it
-references. The first publication is revision 1.
+references. The first publication is revision 1. A Pages catalog with a higher
+schema is left in place; that build fails instead of publishing schema 1.
 
 1. Run **Publish catalog to GitHub Pages** with `initialize` when
    `/catalog.json` does not exist yet.

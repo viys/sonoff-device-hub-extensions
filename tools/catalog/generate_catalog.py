@@ -18,6 +18,7 @@ from jsonschema import ValidationError
 
 from catalog_contract import unique_json_object, validate_catalog
 from catalog_sources import REPOSITORY, download, quirk_artifact, resolve_card, resolve_quirk
+SCHEMA_VERSION = 1
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BLUEPRINTS_ROOT = REPO_ROOT / "blueprints"
 _BLUEPRINT_ID = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
@@ -135,7 +136,7 @@ def build_catalog(
 
 
 def read_baseline(path: Path | None, url: str | None, initialize: bool) -> dict:
-    """Load the last good catalog or explicitly initialize an absent Pages site."""
+    """Load the last catalog. A newer published schema is left unchanged."""
     if path is None and url is None:
         return {}
     try:
@@ -145,6 +146,9 @@ def read_baseline(path: Path | None, url: str | None, initialize: bool) -> dict:
             return {}
         raise
     baseline = json.loads(raw, object_pairs_hook=unique_json_object)
+    found = baseline.get("schema_version") if isinstance(baseline, dict) else None
+    if type(found) is int and found > SCHEMA_VERSION:
+        raise ValueError(f"refusing to replace catalog schema {found} with schema {SCHEMA_VERSION}")
     validate_catalog(baseline)
     return baseline
 
@@ -272,7 +276,7 @@ def build_from_sources(
         for card_id in device.get("dashboard") or []:
             if card_id not in cards:
                 raise ValueError(f"unknown card id: {card_id}")
-    document = {**base, "schema_version": 1, "dashboard": dashboard, "quirks": quirks}
+    document = {**base, "schema_version": SCHEMA_VERSION, "dashboard": dashboard, "quirks": quirks}
     validate_catalog(document)
     return document, blobs
 
@@ -326,7 +330,7 @@ def main() -> int:
 
     try:
         previous = read_baseline(args.previous, url, args.initialize)
-        if previous and previous.get("schema_version") != 1:
+        if previous and previous.get("schema_version") != SCHEMA_VERSION:
             raise ValueError("the current Catalog baseline must be schema 1")
         revision = previous.get("revision", 1)
         if args.rollback:
