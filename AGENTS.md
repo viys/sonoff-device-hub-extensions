@@ -4,7 +4,7 @@
 
 - Owns Blueprint files and device, Quirk, and Dashboard authoring data. Hub owns the integration, catalog client, and shared contract.
 - Manage this repository as a monorepo. Blueprints, Quirks, Dashboard cards, device records, and the catalog generator stay in this one repository. A change that crosses those areas is one change: update the authoring files and the generator together, and do not split them into separate repositories.
-- Neither this repository nor Hub has been moved or officially released. Do not keep compatibility with earlier catalog protocols, authoring layouts, or unpublished Pages snapshots, including drafts of this protocol. The generated catalog uses `schema_version` 1, published at `/catalog.json`.
+- Neither this repository nor Hub has been moved or officially released. Version 1.0.0 and later counts as released. Until then, do not keep compatibility with earlier catalog protocols, authoring layouts, or unpublished Pages snapshots, including drafts of this protocol. The generated catalog uses `schema_version` 1, published at `/catalog.json`.
 - Keep README current for layout, usage, and validation commands.
 
 ## Layout
