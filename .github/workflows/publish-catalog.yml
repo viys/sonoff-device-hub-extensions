@@ -124,11 +124,14 @@ jobs:
             cd /tmp/master-src
             GITHUB_OUTPUT=/tmp/prod.out python tools/catalog/generate_catalog.py "${prod_args[@]}"
           )
+          preview_args=(--repository "$GITHUB_REPOSITORY" --ref dev --output /tmp/out-preview/catalog.json --published-url "$PREVIEW_URL")
+          # First preview publish has no baseline URL yet.
+          if ! curl -fsI "$PREVIEW_URL" >/dev/null; then
+            preview_args+=(--initialize)
+          fi
           (
             cd /tmp/dev-src
-            GITHUB_OUTPUT=/tmp/preview.out python tools/catalog/generate_catalog.py \
-              --repository "$GITHUB_REPOSITORY" --ref dev \
-              --output /tmp/out-preview/catalog.json --published-url "$PREVIEW_URL"
+            GITHUB_OUTPUT=/tmp/preview.out python tools/catalog/generate_catalog.py "${preview_args[@]}"
           )
 
           cp -a /tmp/out-prod/. public/
