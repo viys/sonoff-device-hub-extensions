@@ -19,7 +19,35 @@ from jsonschema import ValidationError
 
 from catalog_contract import validate_catalog
 from catalog_sources import download, quirk_artifact, resolve_card, resolve_quirk
-from generate_manifests import BLUEPRINTS_ROOT, REPO_ROOT, blueprint_version
+REPO_ROOT = Path(__file__).resolve().parent.parent
+BLUEPRINTS_ROOT = REPO_ROOT / "blueprints"
+_BLUEPRINT_VERSION = re.compile(r"(?m)^#[ \t]*sonoff_version:[ \t]*([^\r\n]*)")
+
+
+class BlueprintLoader(yaml.SafeLoader):
+    """Read Home Assistant blueprints without resolving their input placeholders."""
+
+
+def blueprint_input(loader: yaml.SafeLoader, node: yaml.Node) -> str:
+    """Leave Blueprint input values uninterpreted during metadata validation."""
+    return loader.construct_scalar(node) if isinstance(node, yaml.ScalarNode) else ""
+
+
+BlueprintLoader.add_constructor("!input", blueprint_input)
+
+
+def blueprint_version(relative: str) -> tuple[str, str]:
+    """Read a Blueprint's version comment and check that it declares metadata."""
+    path = BLUEPRINTS_ROOT / relative
+    text = path.read_text(encoding="utf-8")
+    comments = _BLUEPRINT_VERSION.findall(text)
+    version = comments[0].strip().strip("'\"") if len(comments) == 1 else ""
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise ValueError(f"{path}: expected one # sonoff_version: X.Y.Z comment")
+    document = yaml.load(text, Loader=BlueprintLoader)
+    if not isinstance(document, dict) or not isinstance(document.get("blueprint"), dict):
+        raise ValueError(f"{path}: missing Blueprint metadata")
+    return path.stem, version
 
 
 class CatalogLoader(yaml.SafeLoader):

@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from catalog_sources import resolve_card, resolve_quirk
-from generate_catalog import REPO_ROOT, load_yaml, stage_quirks
+from generate_catalog import REPO_ROOT, load_yaml, main, stage_quirks
 
 
 class TestCatalogSources(TestCase):
@@ -102,3 +102,24 @@ class TestCatalogSources(TestCase):
             wrong = {"quirks": {"sonoff.test": {**second, "version": "1.0.0"}}}
             with patch("generate_catalog.download", return_value=ledger), self.assertRaises(ValueError):
                 stage_quirks(root, "https://example.com", old, wrong, {relative: second_raw})
+
+    def test_publish_revision_and_rollback(self):
+        """Keep identical output and publish a restored snapshot at a higher revision."""
+        url = "https://example.com/catalog.json"
+        previous = {"revision": 7, "devices": [{"id": "test"}]}
+        restore = {"revision": 6, "devices": [{"id": "old"}]}
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "catalog.json"
+            args = ["generate_catalog", "--output", str(output), "--published-url", url]
+            with patch.object(sys, "argv", args), patch("generate_catalog.read_baseline", return_value=previous), patch(
+                "generate_catalog.build_from_sources", return_value=(previous, {}),
+            ), patch("generate_catalog.stage_quirks") as stage:
+                self.assertEqual(main(), 0)
+                stage.assert_not_called()
+                self.assertEqual(json.loads(output.read_bytes()), previous)
+            with patch.object(sys, "argv", [*args, "--rollback"]), patch(
+                "generate_catalog.read_baseline", side_effect=[previous, restore],
+            ), patch("generate_catalog.validate_catalog"), patch("generate_catalog.stage_quirks") as stage:
+                self.assertEqual(main(), 0)
+                stage.assert_called_once()
+                self.assertEqual(json.loads(output.read_bytes()), {**restore, "revision": 8})

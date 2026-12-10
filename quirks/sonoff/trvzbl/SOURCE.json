@@ -1,8 +1,0 @@
-{
-  "extension_id": "sonoff.trvzbl",
-  "upstream": {
-    "repository": "https://github.com/zigpy/zha-device-handlers",
-    "pr": 5740,
-    "path": "zhaquirks/sonoff/trvzbl.py"
-  }
-}

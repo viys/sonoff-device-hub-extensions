@@ -1,8 +1,0 @@
-{
-  "extension_id": "sonoff.tp-wgzba",
-  "upstream": {
-    "repository": "https://github.com/zigpy/zha-device-handlers",
-    "pr": 5201,
-    "path": "zhaquirks/sonoff/tp_wgzba.py"
-  }
-}
