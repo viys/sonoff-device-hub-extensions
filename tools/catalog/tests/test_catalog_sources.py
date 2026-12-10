@@ -281,11 +281,15 @@ class TestCatalogSources(TestCase):
         with patch("generate_catalog.download", return_value=b'{"schema_version": 2, "revision": 3}'):
             with self.assertRaisesRegex(ValueError, "refusing to replace catalog schema 2 with schema 1"):
                 read_baseline(None, "https://example.com/catalog.json", False)
-        with patch("generate_catalog.download", return_value=b'{"schema_version": 1, "revision": 4}'), patch(
-            "generate_catalog.validate_catalog", side_effect=lambda document: document,
-        ):
+        published = json.dumps({
+            "schema_version": 1, "revision": 4,
+            "devices": [{"quirks": ["sonoff.snzb02dr2"]}],
+        }).encode()
+        with patch("generate_catalog.download", return_value=published):
             document, legacy = read_baseline(None, "https://example.com/catalog.json", False)
-            self.assertEqual(document, {"schema_version": 1})
+            self.assertEqual(document["schema_version"], 1)
+            self.assertEqual(document["devices"][0]["quirks"], ["sonoff.snzb02dr2"])
+            self.assertNotIn("revision", document)
             self.assertTrue(legacy)
 
     def test_publish_revision_and_rollback(self):

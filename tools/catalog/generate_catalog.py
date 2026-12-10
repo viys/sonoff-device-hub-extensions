@@ -135,7 +135,7 @@ def build_catalog(
 
 
 def read_baseline(path: Path | None, url: str | None, initialize: bool) -> tuple[dict, bool]:
-    """Load the last catalog. A newer published schema is left unchanged."""
+    """Load the last catalog. Only its schema_version gates replacement."""
     if path is None and url is None:
         return {}, False
     try:
@@ -149,8 +149,8 @@ def read_baseline(path: Path | None, url: str | None, initialize: bool) -> tuple
     if type(found) is int and found > SCHEMA_VERSION:
         raise ValueError(f"refusing to replace catalog schema {found} with schema {SCHEMA_VERSION}")
     # Drop the retired snapshot counter so a schema 1 file can still be a baseline.
+    # Do not revalidate ids or URLs: a schema 1 file may predate today's quirk id grammar.
     legacy_revision = isinstance(baseline, dict) and baseline.pop("revision", None) is not None
-    validate_catalog(baseline)
     return baseline, legacy_revision
 
 
