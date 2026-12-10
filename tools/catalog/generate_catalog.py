@@ -110,7 +110,7 @@ def load_devices(path: Path) -> list[dict]:
 
 
 def build_catalog(
-    revision: int, quirks: dict, cards: dict, devices: list[dict] | None = None,
+    quirks: dict, cards: dict, devices: list[dict] | None = None,
 ) -> dict:
     """Assemble device records, Blueprint versions and resolved extension records."""
     if devices is None:
@@ -130,27 +130,28 @@ def build_catalog(
         raise ValueError(f"unreferenced blueprints: {sorted(unlisted)}")
 
     return {
-        "revision": revision, "devices": devices,
-        "blueprints": blueprints, "quirks": quirks, "dashboard": cards,
+        "devices": devices, "blueprints": blueprints, "quirks": quirks, "dashboard": cards,
     }
 
 
-def read_baseline(path: Path | None, url: str | None, initialize: bool) -> dict:
+def read_baseline(path: Path | None, url: str | None, initialize: bool) -> tuple[dict, bool]:
     """Load the last catalog. A newer published schema is left unchanged."""
     if path is None and url is None:
-        return {}
+        return {}, False
     try:
         raw = path.read_bytes() if path is not None else download(url)
     except HTTPError as error:
         if initialize and error.code == 404:
-            return {}
+            return {}, False
         raise
     baseline = json.loads(raw, object_pairs_hook=unique_json_object)
     found = baseline.get("schema_version") if isinstance(baseline, dict) else None
     if type(found) is int and found > SCHEMA_VERSION:
         raise ValueError(f"refusing to replace catalog schema {found} with schema {SCHEMA_VERSION}")
+    # Drop the retired snapshot counter so a schema 1 file can still be a baseline.
+    legacy_revision = isinstance(baseline, dict) and baseline.pop("revision", None) is not None
     validate_catalog(baseline)
-    return baseline
+    return baseline, legacy_revision
 
 
 def write_catalog(path: Path, document: dict) -> None:
@@ -202,7 +203,7 @@ def preview_quirk(source: dict) -> dict:
 
 
 def build_from_sources(
-    revision: int, previous: dict, *, repository: str | None = None, ref: str = "master", pages: str | None = None,
+    previous: dict, *, repository: str | None = None, ref: str = "master", pages: str | None = None,
     publish: bool = False,
 ) -> tuple[dict, dict]:
     """Assemble a local catalog, or resolve and check sources for a Pages build."""
@@ -234,7 +235,7 @@ def build_from_sources(
             for key, source in listed.items()
         }
     # Reuse Blueprint parsing and source-reference checks from the existing compiler.
-    base = build_catalog(revision, {
+    base = build_catalog({
         key: {field: value for field, value in entry.items() if field != "download_url"}
         for key, entry in quirks.items()
     }, cards, devices)
@@ -307,7 +308,7 @@ def main() -> int:
     baseline_source.add_argument("--previous", type=Path, help="Last valid catalog for Release fallback")
     baseline_source.add_argument("--published-url", help="Official catalog URL and Pages build baseline")
     parser.add_argument("--initialize", action="store_true", help="Initialize only if the official URL returns 404")
-    parser.add_argument("--rollback", action="store_true", help="Republish the previous official snapshot with a new revision")
+    parser.add_argument("--rollback", action="store_true", help="Republish the previous Catalog snapshot")
     args = parser.parse_args()
     if args.repository and not REPOSITORY.fullmatch(args.repository):
         parser.error("--repository must use owner/repo")
@@ -329,25 +330,23 @@ def main() -> int:
         parser.error("--repository is required")
 
     try:
-        previous = read_baseline(args.previous, url, args.initialize)
+        previous, legacy_revision = read_baseline(args.previous, url, args.initialize)
         if previous and previous.get("schema_version") != SCHEMA_VERSION:
             raise ValueError("the current Catalog baseline must be schema 1")
-        revision = previous.get("revision", 1)
         if args.rollback:
-            restored = read_baseline(None, url.replace("/catalog.json", "/catalog.previous.json"), False)
-            if restored.get("schema_version") != previous.get("schema_version") or restored["revision"] >= revision:
-                raise ValueError("rollback snapshot must be older than the current snapshot")
-            catalog, blobs = {**restored, "revision": revision}, {}
+            restored, _legacy = read_baseline(None, url.replace("/catalog.json", "/catalog.previous.json"), False)
+            if restored.get("schema_version") != previous.get("schema_version") or restored == previous:
+                raise ValueError("rollback snapshot must differ from the current snapshot")
+            catalog, blobs = restored, {}
         else:
             catalog, blobs = build_from_sources(
-                revision, previous, repository=args.repository, ref=args.ref,
+                previous, repository=args.repository, ref=args.ref,
                 pages=url.removesuffix("/catalog.json") if url else None,
                 publish=url is not None,
             )
-        changed = catalog != previous
+        changed = catalog != previous or legacy_revision
         if url and changed:
             if previous:
-                catalog["revision"] += 1
                 validate_catalog(catalog)
             stage_quirks(args.output.parent, url.removesuffix("/catalog.json"), previous, catalog, blobs)
         write_catalog(args.output, catalog)
@@ -357,7 +356,7 @@ def main() -> int:
     except (ValueError, ValidationError, OSError, KeyError, TypeError, SyntaxError, yaml.YAMLError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
-    print(f"Generated catalog revision {catalog['revision']} with {len(catalog['devices'])} devices")
+    print(f"Generated catalog with {len(catalog['devices'])} devices")
     return 0
 
 

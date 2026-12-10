@@ -45,21 +45,20 @@ when an upstream lookup fails. [Hub preview setup](https://github.com/viys/sonof
 The catalog protocol is `schema_version` 1. Nothing here has had an official
 release, so the generator does not keep an older catalog or an older card path.
 The Pages workflow publishes one file, `/catalog.json`, and the Quirk scripts it
-references. The first publication is revision 1. A Pages catalog with a higher
-schema is left in place; that build fails instead of publishing schema 1.
+references. A Pages catalog with a higher schema is left in place; that build
+fails instead of publishing schema 1.
 
 1. Run **Publish catalog to GitHub Pages** with `initialize` when
    `/catalog.json` does not exist yet.
 2. Check `https://viys.github.io/sonoff-device-hub-extensions/catalog.json`:
    schema 1, device IDs, and the blueprint, Quirk, and card links.
 3. An unchanged build sets `changed=false` and does not upload Pages. A real
-   content change increments `revision` and then deploys. If generation or the
-   master check fails, the workflow stops before upload, so the current site
-   remains in place.
+   content change deploys the new catalog. If generation or the master check
+   fails, the workflow stops before upload, so the current site remains in place.
 4. To undo a bad snapshot, run the same workflow with `rollback` enabled.
-   It republishes `catalog.previous.json` at the next revision. A missing
-   snapshot, a newer snapshot, or a different schema fails the job and does not
-   replace the published files.
+   It republishes `catalog.previous.json`. A missing snapshot, the same
+   snapshot, or a different schema fails the job and does not replace the
+   published files.
 
 ## License
 

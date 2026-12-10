@@ -4,7 +4,7 @@
 
 - Owns Blueprint files and device, Quirk, and Dashboard authoring data. Hub owns the integration, catalog client, and shared contract.
 - Manage this repository as a monorepo. Blueprints, Quirks, Dashboard cards, device records, and the catalog generator stay in this one repository. A change that crosses those areas is one change: update the authoring files and the generator together, and do not split them into separate repositories.
-- Neither this repository nor Hub has been moved or officially released. Do not keep compatibility with earlier catalog protocols, authoring layouts, or unpublished Pages snapshots, including drafts of this protocol. The generated catalog uses `schema_version` 1. The first published revision is 1, at `/catalog.json`.
+- Neither this repository nor Hub has been moved or officially released. Do not keep compatibility with earlier catalog protocols, authoring layouts, or unpublished Pages snapshots, including drafts of this protocol. The generated catalog uses `schema_version` 1, published at `/catalog.json`.
 - Keep README current for layout, usage, and validation commands.
 
 ## Layout
@@ -45,7 +45,7 @@ python tools/catalog/generate_catalog.py --repository OWNER/REPO --ref master --
 python -B -m unittest discover -s tools/catalog/tests
 ```
 
-Local generation writes the catalog from the working tree and does not contact GitHub. The Pages workflow passes `--published-url`, checks first-party files against that ref, and assigns the official revision from the last published catalog.
+Local generation writes the catalog from the working tree and does not contact GitHub. The Pages workflow passes `--published-url` and checks first-party files against that ref. It deploys when the generated catalog differs from the published one.
 
 ## Changes
 

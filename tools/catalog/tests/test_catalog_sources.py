@@ -38,10 +38,10 @@ class TestCatalogSources(TestCase):
         with patch("generate_catalog.resolve_quirk", side_effect=quirk), patch(
             "generate_catalog.verify_remote_file",
         ) as verify, patch("catalog_sources.github_api", side_effect=OSError("offline")):
-            doc, _ = build_from_sources(1, {}, repository="example/fork", ref="feature/test")
+            doc, _ = build_from_sources({}, repository="example/fork", ref="feature/test")
             self.assertEqual(verify.call_count, 0)
             build_from_sources(
-                1, {}, repository="example/fork", ref="feature/test",
+                {}, repository="example/fork", ref="feature/test",
                 pages="https://pages.example.com", publish=True,
             )
         self.assertEqual(verify.call_count, 5)
@@ -121,7 +121,7 @@ class TestCatalogSources(TestCase):
                 "catalog_sources.download", side_effect=fetch,
             ), patch("generate_catalog.download", side_effect=fetch):
                 return build_from_sources(
-                    1, previous or {}, repository="example/fork", ref="feature/test", pages=pages, publish=publish,
+                    previous or {}, repository="example/fork", ref="feature/test", pages=pages, publish=publish,
                 )[0]
 
         doc = build(publish=True)
@@ -167,7 +167,7 @@ class TestCatalogSources(TestCase):
                 "generate_catalog", "--repository", "example/fork", "--ref", "feature/test",
                 "--output", str(output), "--published-url", "https://pages.example.com/catalog.json",
             ]
-            with patch.object(sys, "argv", args), patch("generate_catalog.read_baseline", return_value={}), patch(
+            with patch.object(sys, "argv", args), patch("generate_catalog.read_baseline", return_value=({}, False)), patch(
                 "catalog_sources.github_api", side_effect=lambda route: api(route),
             ), patch("catalog_sources.download", side_effect=lambda url, headers=None: body(url, missing={flat})), patch(
                 "generate_catalog.download", side_effect=lambda url, headers=None: body(url, missing={flat}),
@@ -284,31 +284,33 @@ class TestCatalogSources(TestCase):
         with patch("generate_catalog.download", return_value=b'{"schema_version": 1, "revision": 4}'), patch(
             "generate_catalog.validate_catalog", side_effect=lambda document: document,
         ):
-            self.assertEqual(read_baseline(None, "https://example.com/catalog.json", False)["revision"], 4)
+            document, legacy = read_baseline(None, "https://example.com/catalog.json", False)
+            self.assertEqual(document, {"schema_version": 1})
+            self.assertTrue(legacy)
 
     def test_publish_revision_and_rollback(self):
-        """Keep identical output and publish a restored snapshot at a higher revision."""
+        """Keep identical output and publish a different previous snapshot."""
         url = "https://example.com/catalog.json"
-        previous = {"schema_version": 1, "revision": 7, "devices": [{"id": "test"}]}
-        restore = {"schema_version": 1, "revision": 6, "devices": [{"id": "old"}]}
+        previous = {"schema_version": 1, "devices": [{"id": "test"}]}
+        restore = {"schema_version": 1, "devices": [{"id": "old"}]}
         with TemporaryDirectory() as directory:
             output = Path(directory) / "catalog.json"
             args = ["generate_catalog", "--repository", "owner/repo", "--output", str(output), "--published-url", url]
-            with patch.object(sys, "argv", args), patch("generate_catalog.read_baseline", return_value=previous), patch(
+            with patch.object(sys, "argv", args), patch("generate_catalog.read_baseline", return_value=(previous, False)), patch(
                 "generate_catalog.build_from_sources", return_value=(previous, {}),
             ), patch("generate_catalog.stage_quirks") as stage:
                 self.assertEqual(main(), 0)
                 stage.assert_not_called()
                 self.assertEqual(json.loads(output.read_bytes()), previous)
             with patch.object(sys, "argv", [*args, "--rollback"]), patch(
-                "generate_catalog.read_baseline", side_effect=[previous, restore],
+                "generate_catalog.read_baseline", side_effect=[(previous, False), (restore, False)],
             ), patch("generate_catalog.validate_catalog"), patch("generate_catalog.stage_quirks") as stage:
                 self.assertEqual(main(), 0)
                 stage.assert_called_once()
-                self.assertEqual(json.loads(output.read_bytes()), {**restore, "revision": 8})
+                self.assertEqual(json.loads(output.read_bytes()), restore)
             kept = output.read_bytes()
             with patch.object(sys, "argv", [*args, "--rollback"]), patch(
-                "generate_catalog.read_baseline", side_effect=[previous, {**previous, "revision": 9}],
+                "generate_catalog.read_baseline", side_effect=[(previous, False), (previous, False)],
             ), patch("generate_catalog.validate_catalog"), patch("generate_catalog.stage_quirks") as stage:
                 self.assertEqual(main(), 1)
                 stage.assert_not_called()

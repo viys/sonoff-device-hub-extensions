@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       rollback:
-        description: Republish the previous Catalog snapshot with a new revision
+        description: Republish the previous Catalog snapshot
         type: boolean
         default: false
 
