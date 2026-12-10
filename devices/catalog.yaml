@@ -6,7 +6,7 @@ snzb-02dr2:
   blueprints:
   - remote_source_link_snzb02dr2
   quirks:
-  - sonoff.snzb02dr2
+  - snzb-02dr2-quirk
 
 snzb-02ul:
   model: SNZB-02UL
@@ -14,7 +14,7 @@ snzb-02ul:
   - zha
   - mqtt
   quirks:
-  - sonoff.snzb02ul
+  - snzb-02ul-quirk
 
 tp-wgzba:
   model: TP-WGZBA
@@ -26,7 +26,7 @@ tp-wgzba:
   - trv_target_temperature_link_tp_wgzba
   - remote_temperature_average_link_sonoff_thermostatic
   quirks:
-  - sonoff.tp-wgzba
+  - tp-wgzba-quirk
   dashboard:
   - tp-wgzba-schedule-card
 
@@ -39,7 +39,7 @@ trv-zbl:
   - trv_target_temperature_link_tp_wgzba
   - remote_temperature_average_link_sonoff_thermostatic
   quirks:
-  - sonoff.trvzbl
+  - trv-zbl-quirk
   dashboard:
   - trv-schedule-card
 
@@ -52,7 +52,7 @@ trv-zbt:
   - trv_target_temperature_link_tp_wgzba
   - remote_temperature_average_link_sonoff_thermostatic
   quirks:
-  - sonoff.trv-zbt
+  - trv-zbt-quirk
 
 trvzb:
   model: TRVZB

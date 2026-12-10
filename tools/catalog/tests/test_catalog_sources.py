@@ -48,12 +48,12 @@ class TestCatalogSources(TestCase):
         self.assertTrue(doc["blueprints"]["remote_source_link_snzb02dr2"]["import_url"].startswith(
             "https://github.com/example/fork/blob/feature/test/blueprints/",
         ))
-        pin = load_yaml(REPO_ROOT / "quirks" / "catalog.yaml")["sonoff.snzb02dr2"]
+        pin = load_yaml(REPO_ROOT / "quirks" / "catalog.yaml")["snzb-02dr2-quirk"]
         self.assertEqual(
-            doc["quirks"]["sonoff.snzb02dr2"]["download_url"],
+            doc["quirks"]["snzb-02dr2-quirk"]["download_url"],
             f"https://raw.githubusercontent.com/{pin['repository']}/{pin['commit']}/{pin['file']}",
         )
-        self.assertNotIn("sha256", doc["quirks"]["sonoff.snzb02dr2"])
+        self.assertNotIn("sha256", doc["quirks"]["snzb-02dr2-quirk"])
         self.assertTrue(doc["dashboard"]["tp-wgzba-schedule-card"]["download_url"].endswith(
             "/feature/test/dashboard/sonoff/tp-wgzba-schedule-card.js",
         ))
@@ -63,8 +63,8 @@ class TestCatalogSources(TestCase):
         """A pushed ref supplies four install links; Pages and fork Quirks share one digest."""
         quirks = load_yaml(REPO_ROOT / "quirks" / "catalog.yaml")
         models = {
-            "sonoff.snzb02dr2": "SNZB-02DR2", "sonoff.snzb02ul": "SNZB-02UL",
-            "sonoff.tp-wgzba": "TP-WGZBA", "sonoff.trvzbl": "TRV-ZBL", "sonoff.trv-zbt": "TRV-ZBT",
+            "snzb-02dr2-quirk": "SNZB-02DR2", "snzb-02ul-quirk": "SNZB-02UL",
+            "tp-wgzba-quirk": "TP-WGZBA", "trv-zbl-quirk": "TRV-ZBL", "trv-zbt-quirk": "TRV-ZBT",
         }
         scripts = {
             source["file"]: f'QuirkBuilder("SONOFF", "{models[key]}")\n'.encode()
@@ -128,8 +128,8 @@ class TestCatalogSources(TestCase):
         blueprint = doc["blueprints"]["remote_source_link_snzb02dr2"]["import_url"]
         self.assertTrue(blueprint.startswith("https://github.com/example/fork/blob/feature/test/blueprints/"))
         self.assertTrue(blueprint.endswith("remote_source_link_snzb02dr2.yaml"))
-        pin = quirks["sonoff.snzb02dr2"]
-        quirk = doc["quirks"]["sonoff.snzb02dr2"]
+        pin = quirks["snzb-02dr2-quirk"]
+        quirk = doc["quirks"]["snzb-02dr2-quirk"]
         self.assertEqual(
             quirk["download_url"],
             f"https://raw.githubusercontent.com/zigpy/zha-device-handlers/{pin['commit']}/{pin['file']}",
@@ -140,10 +140,10 @@ class TestCatalogSources(TestCase):
         self.assertEqual(doc["dashboard"]["trv-schedule-card"]["version"], "1.2.3")
         pages = build(pages="https://pages.example.com", publish=True)
         self.assertEqual(
-            pages["quirks"]["sonoff.snzb02dr2"]["download_url"],
-            "https://pages.example.com/quirks/sonoff.snzb02dr2/1.0.0/quirk.py",
+            pages["quirks"]["snzb-02dr2-quirk"]["download_url"],
+            "https://pages.example.com/quirks/snzb-02dr2-quirk/1.0.0/quirk.py",
         )
-        self.assertNotIn("sha256", pages["quirks"]["sonoff.snzb02dr2"])
+        self.assertNotIn("sha256", pages["quirks"]["snzb-02dr2-quirk"])
         fallback = build(previous=doc, release=None, publish=True)
         self.assertEqual(fallback["dashboard"]["trv-schedule-card"]["download_url"], release)
         self.assertTrue(build(missing={flat})["dashboard"]["tp-wgzba-schedule-card"]["download_url"].endswith("/" + flat))
