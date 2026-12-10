@@ -15,6 +15,21 @@ from generate_catalog import (
 )
 
 
+def catalog_groups():
+    """Split the authoring catalogs into the records a publish test must cover."""
+    cards = load_cards(REPO_ROOT / "dashboard" / "catalog.yaml")
+    return (
+        load_yaml(REPO_ROOT / "quirks" / "catalog.yaml"),
+        {key: source for key, source in cards.items() if "repository" not in source},
+        {key: source for key, source in cards.items() if "repository" in source},
+    )
+
+
+def card_asset(key, source):
+    """Use the declared filename, or the card id when the manifest omits one."""
+    return source.get("asset", f"{key}.js")
+
+
 class TestCatalogSources(TestCase):
     """Check source verification and reuse of published assets."""
 
@@ -44,49 +59,61 @@ class TestCatalogSources(TestCase):
                 {}, repository="example/fork", ref="feature/test",
                 pages="https://pages.example.com", publish=True,
             )
-        self.assertEqual(verify.call_count, 5)
-        self.assertTrue(doc["blueprints"]["remote_source_link_snzb02dr2"]["import_url"].startswith(
-            "https://github.com/example/fork/blob/feature/test/blueprints/",
-        ))
-        pin = load_yaml(REPO_ROOT / "quirks" / "catalog.yaml")["snzb-02dr2-quirk"]
-        self.assertEqual(
-            doc["quirks"]["snzb-02dr2-quirk"]["download_url"],
-            f"https://raw.githubusercontent.com/{pin['repository']}/{pin['commit']}/{pin['file']}",
-        )
-        self.assertNotIn("sha256", doc["quirks"]["snzb-02dr2-quirk"])
-        self.assertTrue(doc["dashboard"]["tp-wgzba-schedule-card"]["download_url"].endswith(
-            "/feature/test/dashboard/sonoff/tp-wgzba-schedule-card.js",
-        ))
-        self.assertIsNone(doc["dashboard"]["trv-schedule-card"]["download_url"])
+        quirks, local, upstream = catalog_groups()
+        authored = list((REPO_ROOT / "blueprints").rglob("*.yaml"))
+        self.assertEqual(verify.call_count, len(authored) + len(local))
+        for key, entry in doc["blueprints"].items():
+            self.assertTrue(entry["import_url"].startswith(
+                "https://github.com/example/fork/blob/feature/test/blueprints/",
+            ))
+            self.assertTrue(entry["import_url"].endswith(f"/{key}.yaml"))
+        for key, source in quirks.items():
+            self.assertEqual(
+                doc["quirks"][key]["download_url"],
+                f"https://raw.githubusercontent.com/{source['repository']}/{source['commit']}/{source['file']}",
+            )
+            self.assertNotIn("sha256", doc["quirks"][key])
+        for key, source in local.items():
+            self.assertTrue(doc["dashboard"][key]["download_url"].endswith(
+                f"/feature/test/dashboard/sonoff/{card_asset(key, source)}",
+            ))
+        for key in upstream:
+            self.assertIsNone(doc["dashboard"][key]["download_url"])
 
     def test_pushed_repository_resolves_links_and_keeps_digest(self):
-        """A pushed ref supplies four install links; Pages and fork Quirks share one digest."""
-        quirks = load_yaml(REPO_ROOT / "quirks" / "catalog.yaml")
-        models = {
-            "snzb-02dr2-quirk": "SNZB-02DR2", "snzb-02ul-quirk": "SNZB-02UL",
-            "tp-wgzba-quirk": "TP-WGZBA", "trv-zbl-quirk": "TRV-ZBL", "trv-zbt-quirk": "TRV-ZBT",
-        }
+        """A pushed ref supplies install links; Pages and fork Quirks share one digest."""
+        quirks, local, upstream = catalog_groups()
+        devices = load_yaml(REPO_ROOT / "devices" / "catalog.yaml")
+        declared = {}
+        for device in devices.values():
+            for quirk_id in device.get("quirks") or []:
+                declared.setdefault(quirk_id, []).append(f'QuirkBuilder("SONOFF", "{device["model"]}")')
         scripts = {
-            source["file"]: f'QuirkBuilder("SONOFF", "{models[key]}")\n'.encode()
+            source["file"]: ("\n".join(declared[key]) + "\n").encode()
             for key, source in quirks.items()
         }
         files = {
             path.relative_to(REPO_ROOT).as_posix(): path.read_bytes()
             for path in (REPO_ROOT / "blueprints").rglob("*.yaml")
         }
-        flat = "dashboard/sonoff/tp-wgzba-schedule-card.js"
-        files[flat] = (REPO_ROOT / flat).read_bytes()
-        release = "https://github.com/ifi-smarthome/trv-schedule-card/releases/download/v1.2.3/trv-schedule-card.js"
-        latest = {"id": 9, "tag_name": "v1.2.3", "draft": False, "prerelease": False, "assets": [
-            {"name": "trv-schedule-card.js", "browser_download_url": release, "size": 128},
-        ]}
+        for key, source in local.items():
+            relative = f"dashboard/sonoff/{card_asset(key, source)}"
+            files[relative] = (REPO_ROOT / relative).read_bytes()
+        sample = next(path for path in files if path.startswith("dashboard/sonoff/"))
+        sample_blueprint = next(path for path in files if path.startswith("blueprints/"))
 
-        def api(route, payload=latest):
-            """Answer Quirk ancestry and the curated card Release without GitHub."""
+        def api(route, payload=True):
+            """Answer Quirk ancestry and each curated card Release without GitHub."""
             if route.endswith("/releases/latest"):
-                if payload is None:
+                if not payload:
                     raise OSError("rate limited")
-                return payload
+                repo = route.split("repos/", 1)[1].split("/releases/", 1)[0]
+                key, source = next(item for item in upstream.items() if item[1]["repository"] == repo)
+                asset = card_asset(key, source)
+                url = f"https://github.com/{repo}/releases/download/v1.2.3/{asset}"
+                return {"id": 9, "tag_name": "v1.2.3", "draft": False, "prerelease": False, "assets": [
+                    {"name": asset, "browser_download_url": url, "size": 128},
+                ]}
             pr = int(route.split("/pulls/")[1].split("/")[0])
             commit = next(source["commit"] for source in quirks.values() if source["pr"] == pr)
             return {"head": {"sha": commit, "repo": {"full_name": "zigpy/zha-device-handlers"}}}
@@ -108,7 +135,7 @@ class TestCatalogSources(TestCase):
 
         def build(previous=None, pages=None, *, publish=False, **download_args):
             """Generate one catalog from the fake published branch."""
-            payload = latest if "release" not in download_args else download_args["release"]
+            payload = download_args.get("release", True)
             served = {
                 key: download_args[key] for key in ("missing", "changed") if key in download_args
             }
@@ -125,40 +152,51 @@ class TestCatalogSources(TestCase):
                 )[0]
 
         doc = build(publish=True)
-        blueprint = doc["blueprints"]["remote_source_link_snzb02dr2"]["import_url"]
-        self.assertTrue(blueprint.startswith("https://github.com/example/fork/blob/feature/test/blueprints/"))
-        self.assertTrue(blueprint.endswith("remote_source_link_snzb02dr2.yaml"))
-        pin = quirks["snzb-02dr2-quirk"]
-        quirk = doc["quirks"]["snzb-02dr2-quirk"]
-        self.assertEqual(
-            quirk["download_url"],
-            f"https://raw.githubusercontent.com/zigpy/zha-device-handlers/{pin['commit']}/{pin['file']}",
-        )
-        self.assertNotIn("sha256", quirk)
-        self.assertTrue(doc["dashboard"]["tp-wgzba-schedule-card"]["download_url"].endswith("/" + flat))
-        self.assertEqual(doc["dashboard"]["trv-schedule-card"]["download_url"], release)
-        self.assertEqual(doc["dashboard"]["trv-schedule-card"]["version"], "1.2.3")
+        for key, entry in doc["blueprints"].items():
+            self.assertTrue(entry["import_url"].startswith(
+                "https://github.com/example/fork/blob/feature/test/blueprints/",
+            ))
+            self.assertTrue(entry["import_url"].endswith(f"/{key}.yaml"))
+        for key, source in quirks.items():
+            self.assertEqual(
+                doc["quirks"][key]["download_url"],
+                f"https://raw.githubusercontent.com/zigpy/zha-device-handlers/{source['commit']}/{source['file']}",
+            )
+            self.assertNotIn("sha256", doc["quirks"][key])
+        for key, source in local.items():
+            self.assertTrue(doc["dashboard"][key]["download_url"].endswith(
+                "/dashboard/sonoff/" + card_asset(key, source),
+            ))
+        for key, source in upstream.items():
+            asset = card_asset(key, source)
+            self.assertEqual(
+                doc["dashboard"][key]["download_url"],
+                f"https://github.com/{source['repository']}/releases/download/v1.2.3/{asset}",
+            )
+            self.assertEqual(doc["dashboard"][key]["version"], "1.2.3")
         pages = build(pages="https://pages.example.com", publish=True)
-        self.assertEqual(
-            pages["quirks"]["snzb-02dr2-quirk"]["download_url"],
-            "https://pages.example.com/quirks/snzb-02dr2-quirk/1.0.0/quirk.py",
-        )
-        self.assertNotIn("sha256", pages["quirks"]["snzb-02dr2-quirk"])
+        for key, source in quirks.items():
+            self.assertEqual(
+                pages["quirks"][key]["download_url"],
+                f"https://pages.example.com/quirks/{key}/{source['version']}/quirk.py",
+            )
+            self.assertNotIn("sha256", pages["quirks"][key])
         fallback = build(previous=doc, release=None, publish=True)
-        self.assertEqual(fallback["dashboard"]["trv-schedule-card"]["download_url"], release)
-        self.assertTrue(build(missing={flat})["dashboard"]["tp-wgzba-schedule-card"]["download_url"].endswith("/" + flat))
+        for key in upstream:
+            self.assertEqual(fallback["dashboard"][key]["download_url"], doc["dashboard"][key]["download_url"])
+        self.assertTrue(build(missing={sample})["dashboard"][next(iter(local))]["download_url"].endswith("/" + sample))
         with self.assertRaisesRegex(ValueError, "could not read"):
-            build(pages="https://pages.example.com", publish=True, missing={flat})
+            build(pages="https://pages.example.com", publish=True, missing={sample})
         with self.assertRaisesRegex(ValueError, "differs"):
-            build(pages="https://pages.example.com", publish=True, changed={"blueprints/automation/sonoff/remote_source_link_snzb02dr2.yaml"})
+            build(pages="https://pages.example.com", publish=True, changed={sample_blueprint})
         with TemporaryDirectory() as directory:
             output = Path(directory) / "catalog.json"
             output.write_text("keep\n", encoding="utf-8")
             args = ["generate_catalog", "--repository", "example/fork", "--ref", "feature/test", "--output", str(output)]
             with patch.object(sys, "argv", args), patch(
                 "catalog_sources.github_api", side_effect=lambda route: api(route),
-            ), patch("catalog_sources.download", side_effect=lambda url, headers=None: body(url, missing={flat})), patch(
-                "generate_catalog.download", side_effect=lambda url, headers=None: body(url, missing={flat}),
+            ), patch("catalog_sources.download", side_effect=lambda url, headers=None: body(url, missing={sample})), patch(
+                "generate_catalog.download", side_effect=lambda url, headers=None: body(url, missing={sample}),
             ):
                 self.assertEqual(main(), 0)
             self.assertIn('"schema_version": 1', output.read_text(encoding="utf-8"))
@@ -169,15 +207,15 @@ class TestCatalogSources(TestCase):
             ]
             with patch.object(sys, "argv", args), patch("generate_catalog.read_baseline", return_value=({}, False)), patch(
                 "catalog_sources.github_api", side_effect=lambda route: api(route),
-            ), patch("catalog_sources.download", side_effect=lambda url, headers=None: body(url, missing={flat})), patch(
-                "generate_catalog.download", side_effect=lambda url, headers=None: body(url, missing={flat}),
+            ), patch("catalog_sources.download", side_effect=lambda url, headers=None: body(url, missing={sample})), patch(
+                "generate_catalog.download", side_effect=lambda url, headers=None: body(url, missing={sample}),
             ):
                 self.assertEqual(main(), 1)
             self.assertEqual(output.read_text(encoding="utf-8"), "keep\n")
 
     def test_remote_file_missing_or_different_fails(self):
         """Reject missing files and a remote branch whose content differs from the working tree."""
-        path = REPO_ROOT / "dashboard/sonoff/tp-wgzba-schedule-card.js"
+        path = next((REPO_ROOT / "dashboard/sonoff").glob("*.js"))
         with patch("generate_catalog.download", side_effect=OSError("missing")), self.assertRaisesRegex(ValueError, "could not read"):
             verify_remote_file("https://example.com/card.js", path)
         with patch("generate_catalog.download", return_value=b"changed"), self.assertRaisesRegex(ValueError, "differs"):
@@ -191,6 +229,15 @@ class TestCatalogSources(TestCase):
         get.assert_called_once_with(f"https://raw.githubusercontent.com/fork/upstream/{self.pin}/zhaquirks/sonoff/test.py")
         self.assertNotIn("sha256", entry)
         self.assertEqual(raw, self.script)
+
+    def test_also_applies_to_counts_as_model(self):
+        """A v2 builder chain registers every also_applies_to model."""
+        script = b'QuirkBuilder("SONOFF", "Primary").also_applies_to("SONOFF", "Alias")\n'
+        models = {("SONOFF", "Primary"), ("SONOFF", "Alias")}
+        with patch("catalog_sources.github_api", return_value={"head": {"sha": self.pin, "repo": {"full_name": "fork/upstream"}}}), patch(
+            "catalog_sources.download", return_value=script,
+        ):
+            resolve_quirk("sonoff.test", {**self.quirk, "pr": 17}, models)
 
     def test_advanced_branch_uses_pin(self):
         """A newer branch tip confirms ancestry without replacing the pin."""
@@ -232,13 +279,19 @@ class TestCatalogSources(TestCase):
 
     def test_local_card_version_comes_from_js(self):
         """The local manifest carries no version or license, and the JS owns its version."""
-        key = "tp-wgzba-schedule-card"
-        source = load_cards(REPO_ROOT / "dashboard/catalog.yaml")[key]
-        self.assertNotIn("version", source)
-        self.assertNotIn("license", source)
-        version = resolve_card(key, source, {}, REPO_ROOT)["version"]
-        script = REPO_ROOT / "dashboard/sonoff" / f"{key}.js"
-        self.assertEqual(script.read_bytes().splitlines()[0], f"// sonoff_version: {version}".encode())
+        local = {
+            key: source
+            for key, source in load_cards(REPO_ROOT / "dashboard/catalog.yaml").items()
+            if "repository" not in source
+        }
+        self.assertTrue(local)
+        for key, source in local.items():
+            self.assertNotIn("version", source)
+            self.assertNotIn("license", source)
+            version = resolve_card(key, source, {}, REPO_ROOT)["version"]
+            script = REPO_ROOT / "dashboard/sonoff" / source.get("asset", f"{key}.js")
+            self.assertEqual(script.read_bytes().splitlines()[0], f"// sonoff_version: {version}".encode())
+        key, source = next(iter(local.items()))
         with TemporaryDirectory() as directory:
             root = Path(directory)
             path = root / "dashboard/sonoff" / "custom.js"

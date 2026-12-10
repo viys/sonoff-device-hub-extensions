@@ -1,6 +1,6 @@
 sonoff:
-  tp-wgzba-schedule-card:
-    title: TP-WGZBA Weekly Schedule
+  swv-schedule:
+    title: SWV Watering Schedule
     author: SONOFF
     integrations: [zha]
 

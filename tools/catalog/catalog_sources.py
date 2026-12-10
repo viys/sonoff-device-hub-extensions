@@ -84,7 +84,7 @@ def resolve_quirk(key: str, source: dict, models: set[tuple[str, str]], *, inclu
             continue
         call = node.func
         if (isinstance(call, ast.Name) and call.id == "QuirkBuilder") or (
-            isinstance(call, ast.Attribute) and call.attr in {"QuirkBuilder", "applies_to"}
+            isinstance(call, ast.Attribute) and call.attr in {"QuirkBuilder", "applies_to", "also_applies_to"}
         ):
             first, second = node.args[:2]
             if all(isinstance(arg, ast.Constant) and isinstance(arg.value, str) for arg in (first, second)):
