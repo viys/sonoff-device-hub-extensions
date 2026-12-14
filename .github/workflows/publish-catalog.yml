@@ -134,19 +134,21 @@ jobs:
             GITHUB_OUTPUT=/tmp/preview.out python tools/catalog/generate_catalog.py "${preview_args[@]}"
           )
 
-          cp -a /tmp/out-prod/. public/
-          mkdir -p public/preview
-          cp -a /tmp/out-preview/. public/preview/
-
           prod_flag=$(grep '^changed=' /tmp/prod.out | cut -d= -f2 || echo true)
           preview_flag=$(grep '^changed=' /tmp/preview.out | cut -d= -f2 || echo true)
-          if [[ "$prod_flag" == true || "$preview_flag" == true ]]; then
-            changed=true
-          else
-            changed=false
-          fi
+          # Master owns the site root and dev owns /preview. Assemble keeps an
+          # unchanged tree from Pages instead of replacing it with the other ref.
+          python tools/catalog/assemble_pages.py \
+            --prod-dir /tmp/out-prod \
+            --prod-url "$PUBLISHED_URL" \
+            --prod-changed "$prod_flag" \
+            --prod-sources /tmp/master-src \
+            --preview-dir /tmp/out-preview \
+            --preview-url "$PREVIEW_URL" \
+            --preview-changed "$preview_flag" \
+            --preview-sources /tmp/dev-src \
+            --destination public
           {
-            echo "changed=$changed"
             echo "trigger_sha=$GITHUB_SHA"
             echo "trigger_ref=${GITHUB_REF_NAME}"
           } >> "$GITHUB_OUTPUT"

@@ -1,6 +1,7 @@
 """Verify pinned Quirk and Release resolution without public network access."""
 
 import json
+import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -372,4 +373,54 @@ class TestCatalogSources(TestCase):
                 self.assertEqual(main(), 1)
                 stage.assert_not_called()
                 self.assertEqual(output.read_bytes(), kept)
+
+    def test_missing_published_quirk_is_staged_again(self):
+        """Republish when the catalog JSON matches but its quirk file is gone."""
+        url = "https://example.com/catalog.json"
+        relative = "quirks/swv2c-quirk/1.0.0/quirk.py"
+        catalog = {
+            "schema_version": 1, "devices": [],
+            "quirks": {"swv2c-quirk": {
+                "version": "1.0.0", "download_url": f"https://example.com/{relative}",
+            }},
+        }
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "catalog.json"
+            flag = root / "github.out"
+            args = ["generate_catalog", "--repository", "owner/repo", "--output", str(output), "--published-url", url]
+            with patch.object(sys, "argv", args), patch.dict(os.environ, {"GITHUB_OUTPUT": str(flag)}), patch(
+                "generate_catalog.read_baseline", return_value=(catalog, False),
+            ), patch("generate_catalog.build_from_sources", return_value=(catalog, {relative: b"print('swv')\n"})), patch(
+                "generate_catalog.validate_catalog",
+            ), patch("generate_catalog.download", side_effect=OSError("missing")):
+                self.assertEqual(main(), 0)
+            self.assertEqual((root / relative).read_bytes(), b"print('swv')\n")
+            self.assertIn("changed=true", flag.read_text(encoding="utf-8"))
+
+    def test_present_published_quirks_are_not_republished(self):
+        """Leave Pages alone when the same quirk file is still being served."""
+        url = "https://example.com/catalog.json"
+        relative = "quirks/swv2c-quirk/1.0.0/quirk.py"
+        catalog = {
+            "schema_version": 1, "devices": [],
+            "quirks": {"swv2c-quirk": {
+                "version": "1.0.0", "download_url": f"https://example.com/{relative}",
+            }},
+        }
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "catalog.json"
+            flag = root / "github.out"
+            args = ["generate_catalog", "--repository", "owner/repo", "--output", str(output), "--published-url", url]
+            with patch.object(sys, "argv", args), patch.dict(os.environ, {"GITHUB_OUTPUT": str(flag)}), patch(
+                "generate_catalog.read_baseline", return_value=(catalog, False),
+            ), patch("generate_catalog.build_from_sources", return_value=(catalog, {relative: b"print('swv')\n"})), patch(
+                "generate_catalog.download", return_value=b"print('swv')\n"), patch(
+                "generate_catalog.stage_quirks",
+            ) as stage:
+                self.assertEqual(main(), 0)
+            stage.assert_not_called()
+            self.assertFalse((root / relative).exists())
+            self.assertIn("changed=false", flag.read_text(encoding="utf-8"))
 

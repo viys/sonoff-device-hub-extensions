@@ -167,10 +167,26 @@ def write_catalog(path: Path, document: dict) -> None:
         temp_path.unlink(missing_ok=True)
 
 
+def published_quirks_missing(catalog: dict) -> bool:
+    """Report a catalog whose Pages quirk files are absent or unreadable."""
+    quirks = catalog.get("quirks") or {}
+    if not isinstance(quirks, dict) or not quirks:
+        return False
+    for entry in quirks.values():
+        url = entry.get("download_url") if isinstance(entry, dict) else None
+        if not isinstance(url, str) or not url.endswith(".py"):
+            return True
+        try:
+            download(url)
+        except (OSError, ValueError):
+            return True
+    return False
+
+
 def stage_quirks(directory: Path, url: str, previous: dict, current: dict, blobs: dict) -> None:
     """Stage the current Quirk scripts and keep earlier version files on Pages."""
     if previous:
-        for key, entry in previous["quirks"].items():
+        for key, entry in previous.get("quirks", {}).items():
             relative = quirk_artifact(key, entry)
             if relative not in blobs:
                 blobs[relative] = download(f"{url}/{relative}")
@@ -345,6 +361,9 @@ def main() -> int:
                 publish=url is not None,
             )
         changed = catalog != previous or legacy_revision
+        # Identical JSON still needs a republish when Pages lost the quirk scripts.
+        if url and not changed and published_quirks_missing(catalog):
+            changed = True
         if url and changed:
             if previous:
                 validate_catalog(catalog)
