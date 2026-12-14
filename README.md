@@ -50,6 +50,8 @@ Push and pull-request workflows share [`.github/workflows/checks.yml`](.github/w
 
 ## Catalog publishing workflow
 
+After validating the preview in Hub, push a new stable tag such as `v0.0.1` on the current `dev` tip. The [tag workflow](.github/workflows/release.yml) runs the shared checks, fast-forwards `master` to that exact commit, and starts Pages publishing. Keep Squash merges for feature PRs into `dev`. A separate Squash merge into `master` would fork the history.
+
 The [GitHub Pages publishing workflow](.github/workflows/publish-catalog.yml) assembles both production (`master`) and preview (`dev`) trees into one site so the two paths do not overwrite each other.
 
 ## License
