@@ -62,4 +62,5 @@ Hub 预览可用 **粘贴 JSON**，或在 `dev` Pages 发布后用 **粘贴网�
 
 1. 合入 `dev`，双路径 Pages 组装会刷新 `/preview/catalog.json`。
 2. 在 Hub 换源到预览网址并验证。
-3. 晋升到 `master` 后刷新 `/catalog.json`，同时保留预览树。
+3. 获得发布批准后，在验证过的 `dev` 最新提交上推送新的 `vX.Y.Z` 标签。[标签发布工作流](../.github/workflows/release.yml) 在五项检查通过后复核标签和分支，将 `master` 快进到同一提交，再启动 Pages。无需再将 `dev` 通过 Squash 合入 `master`。
+4. 单独检查 Pages 运行结果，确认正式目录与预览目录正常。若已快进但 Pages 发布失败，在 `master` 上重新运行 Pages 工作流，保留原标签。

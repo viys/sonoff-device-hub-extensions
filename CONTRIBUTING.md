@@ -66,6 +66,6 @@ For shared catalog changes, update Hub's canonical `catalog.schema.json` and `ca
 
 1. Merge the change into `dev`. CI publishes/refreshes `/preview/catalog.json` as part of the dual-path Pages assemble.
 2. In Hub, switch catalog source to the preview URL above and verify matches and installs.
-3. Promote the validated commit to `master`. CI refreshes `/catalog.json` while keeping the preview tree.
+3. With release approval, push a new `vX.Y.Z` tag on the validated `dev` tip. [Release tagged catalog](.github/workflows/release.yml) rechecks the tag and both branches after CI, fast-forwards `master`, then starts Pages. Verify the separate Pages run. If only publication fails, rerun Pages on `master` without moving the tag.
 
 The [GitHub Pages publishing workflow](.github/workflows/publish-catalog.yml) always assembles both trees so production and preview do not overwrite each other.

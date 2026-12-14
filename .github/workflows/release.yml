@@ -1,0 +1,70 @@
+name: Release tagged catalog
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-master
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      candidate: ${{ steps.plan.outputs.candidate }}
+      master: ${{ steps.plan.outputs.master }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        run: |
+          python tools/release_master.py --tag "$GITHUB_REF_NAME" \
+            --candidate "$(git rev-parse HEAD)" --github-output "$GITHUB_OUTPUT"
+
+  checks:
+    name: Checks
+    needs: inspect
+    uses: ./.github/workflows/checks.yml
+    with:
+      base-sha: ${{ needs.inspect.outputs.master }}
+
+  promote:
+    name: Fast-forward master
+    needs: [inspect, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.inspect.outputs.candidate }}
+          fetch-depth: 0
+      - name: Recheck tag and branches before the fast-forward
+        env:
+          CANDIDATE: ${{ needs.inspect.outputs.candidate }}
+          EXPECTED_MASTER: ${{ needs.inspect.outputs.master }}
+        run: |
+          python tools/release_master.py --tag "$GITHUB_REF_NAME" \
+            --candidate "$CANDIDATE" --expected-master "$EXPECTED_MASTER" --push
+
+  publish:
+    needs: promote
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      # A push using GITHUB_TOKEN does not trigger the normal branch workflow.
+      - name: Start the existing dual-path Pages workflow on master
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publish-catalog.yml --repo "$GITHUB_REPOSITORY" --ref master
